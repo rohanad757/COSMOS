@@ -17,8 +17,7 @@ public struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
         } detail: {
-            detail
-                .modifier(SectionSearch(coordinator: coordinator))
+            SectionSearch(coordinator: coordinator) { detail }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) { noticeBar }
                 .safeAreaInset(edge: .bottom, spacing: 0) { timeBar }

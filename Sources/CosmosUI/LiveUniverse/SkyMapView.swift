@@ -11,7 +11,8 @@ struct SkyMapView: NSViewRepresentable {
     func makeNSView(context: Context) -> SkyMetalView {
         let view = SkyMetalView(model: model)
         do {
-            view.start(try SkyMapRenderer.make(model: model, files: files))
+            let (renderer, scenery) = try SkyMapRenderer.make(model: model, files: files)
+            view.start(renderer, scenery: scenery)
         } catch {
             // Not during the view update that is running now.
             Task { model.problem = "The sky map could not start. \(error)" }
@@ -28,6 +29,7 @@ struct SkyMapView: NSViewRepresentable {
 final class SkyMetalView: OnDemandMetalView {
     private let model: SkyMapModel
     private var renderer: SkyRenderer?
+    private var scenery: SkyMapRenderer.SceneryUpdates?
     private var pressed: (start: CGPoint, last: CGPoint, moved: Bool)?
     /// The last places of a drag, for its speed.
     private var trail: [(point: CGPoint, time: TimeInterval)] = []
@@ -40,8 +42,17 @@ final class SkyMetalView: OnDemandMetalView {
         colorPixelFormat = SkyRenderer.pixelFormat
     }
 
-    func start(_ renderer: SkyRenderer) {
+    func start(_ renderer: SkyRenderer, scenery: SkyMapRenderer.SceneryUpdates) {
         self.renderer = renderer
+        self.scenery = scenery
+        start(on: renderer.device)
+    }
+
+    override func connect() {
+        guard let renderer, let scenery else { return }
+        model.viewer = self
+        model.landscapeChanged = scenery.landscape
+        model.atmosphereChanged = scenery.air
         func show(_ directions: SkyDirections) {
             renderer.setDirections(directions.stars)
             renderer.setLines(figures: directions.figures, borders: directions.borders)
@@ -56,11 +67,11 @@ final class SkyMetalView: OnDemandMetalView {
             self?.current = nil
             self?.needsDisplay = true
         }
-        start(on: renderer.device)
     }
 
     override func stop() {
         super.stop()
+        guard model.viewer === self else { return }
         model.requestDraw = {}
         model.directionsChanged = { _ in }
         model.deepStarsChanged = { _, _ in }

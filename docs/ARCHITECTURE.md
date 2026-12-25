@@ -61,6 +61,7 @@ docs/                    this folder
   faintest visible star. The GPU and the details panel use the same numbers, and a test compares them.
 - **Tycho-2 is a file in 732 cells**, mapped into memory. Only cells in a close view are read.
 - **`SkyPlanner` works out the night in the background:** `SkyTimes` finds rising, setting and twilight for the strip and the chart.
+- **A 3D view connects to its model only when it enters a window** (`OnDemandMetalView.connect`), and lets go only of what is still its own. SwiftUI sometimes builds a view and closes it unseen.
 - **One search field for the whole window** (`SectionSearch`). Two sections with a `searchable` of their own crash AppKit when one follows the other.
 - **Controls float over the sky** (`SkyDock`, `SkyTimeStrip`, `SkyObjectCard`) and are ordinary SwiftUI; the map does not know them.
 - **The GPU places the stars.** It gets their directions once per tenth of a simulated day and one rotation per picture,

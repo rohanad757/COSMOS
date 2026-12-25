@@ -52,12 +52,17 @@ final class SpaceMetalView: OnDemandMetalView {
 
     func start(_ renderer: SolarSystemRenderer) {
         self.renderer = renderer
-        picture.requestDraw = { [weak self] in self?.needsDisplay = true }
         start(on: renderer.device)
+    }
+
+    override func connect() {
+        picture.viewer = self
+        picture.requestDraw = { [weak self] in self?.needsDisplay = true }
     }
 
     override func stop() {
         super.stop()
+        guard picture.viewer === self else { return }
         picture.requestDraw = {}
     }
 

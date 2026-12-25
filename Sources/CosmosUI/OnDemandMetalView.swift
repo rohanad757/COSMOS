@@ -6,6 +6,7 @@ import os
 /// stay accurate. Subclasses say what to draw and handle input.
 class OnDemandMetalView: MTKView, MTKViewDelegate {
     private var timer: Timer?
+    private(set) var pictureCount = 0
     private var frames: (count: Int, since: Date, cpu: Double) = (0, .now, 0)
     private let gpu = GPUTime()
     /// Holds only frame rates and whether the window is visible, and only while the readout is on.
@@ -33,6 +34,9 @@ class OnDemandMetalView: MTKView, MTKViewDelegate {
     var showsFrameRate: Bool { false }
     func show(frameReport: String) {}
     func renderingFailed(_ error: any Error) {}
+    /// Take over the model. SwiftUI sometimes builds a view that it never shows and closes at once. Such a view must not cut off the one on screen,
+    /// so this is called only when the view becomes part of a window, and `stop` lets go only of what is still this view's.
+    func connect() {}
 
     // MARK: Drawing
 
@@ -44,6 +48,14 @@ class OnDemandMetalView: MTKView, MTKViewDelegate {
     func start(on device: any MTLDevice) {
         self.device = device
         delegate = self
+        if window != nil { connect() }
+        needsDisplay = true
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, delegate != nil else { return }
+        connect()
         needsDisplay = true
     }
 
@@ -62,6 +74,7 @@ class OnDemandMetalView: MTKView, MTKViewDelegate {
             commands.present(drawable)
             commands.addCompletedHandler { [gpu] in gpu.add($0.gpuEndTime - $0.gpuStartTime) }
             commands.commit()
+            pictureCount += 1
         } catch {
             renderingFailed(error)
         }

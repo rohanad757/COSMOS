@@ -48,6 +48,8 @@ final class SkyMapModel: TimeControlled {
     @ObservationIgnored var place: GeographicLocation? { didSet { if place != oldValue { placeChanged(from: oldValue) } } }
     /// Asks the view for a new picture.
     @ObservationIgnored var requestDraw: () -> Void = {}
+    /// The view that shows this now. A view that closes late must not cut off the one that replaced it.
+    @ObservationIgnored weak var viewer: AnyObject?
     /// Receives new directions for the renderer.
     @ObservationIgnored var directionsChanged: (SkyDirections) -> Void = { _ in }
     /// Receives the faint stars of one cell, or nil when they are no longer needed.

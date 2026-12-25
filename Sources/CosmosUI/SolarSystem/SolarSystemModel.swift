@@ -27,6 +27,8 @@ final class SolarSystemModel: TimeControlled {
     @ObservationIgnored var options = SkyOptions.standard { didSet { requestDraw() } }
     /// Asks the view for a new picture.
     @ObservationIgnored var requestDraw: () -> Void = {}
+    /// The view that shows this now. A view that closes late must not cut off the one that replaced it.
+    @ObservationIgnored weak var viewer: AnyObject?
     @ObservationIgnored var starsChanged: ([SIMD3<Float>]) -> Void = { _ in }
 
     @ObservationIgnored private(set) var stars: [SIMD3<Float>] = []

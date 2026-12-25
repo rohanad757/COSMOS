@@ -5,8 +5,12 @@ import SwiftUI
 ///
 /// Do not give a section a `searchable` of its own: when one such section follows another, the toolbar gets a second search item before the first
 /// one is gone, and AppKit ends the app ("already contains an item with the identifier com.apple.SwiftUI.search"). WindowTests watches over this.
-struct SectionSearch: ViewModifier {
+///
+/// This holds the section's content instead of being a modifier. As a modifier it built the new section twice when the field came or went: once
+/// before and once after the change.
+struct SectionSearch<Content: View>: View {
     let coordinator: AppCoordinator
+    @ViewBuilder let content: Content
     @State private var query = ""
 
     private enum Target { case sky(SkyMapModel), satellites(TrackerModel) }
@@ -20,7 +24,7 @@ struct SectionSearch: ViewModifier {
         }
     }
 
-    func body(content: Content) -> some View {
+    var body: some View {
         if let target {
             content
                 .searchable(text: $query, placement: .toolbar, prompt: prompt(target))

@@ -223,10 +223,6 @@ final class SolarSystemMetalView: OnDemandMetalView {
 
     func start(_ renderer: SolarSystemRenderer) {
         self.renderer = renderer
-        if !model.stars.isEmpty { renderer.setDirections(model.stars) }
-        model.starsChanged = { renderer.setDirections($0) }
-        model.requestDraw = { [weak self] in self?.needsDisplay = true }
-        model.takeKeyboard = { [weak self] in self.map { _ = $0.window?.makeFirstResponder($0) } }
         // While a menu is open or another window is in front, this view does not learn that a key was let go.
         for name in [NSWindow.didResignKeyNotification, NSMenu.didBeginTrackingNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(releaseKeys), name: name, object: nil)
@@ -234,13 +230,23 @@ final class SolarSystemMetalView: OnDemandMetalView {
         start(on: renderer.device)
     }
 
+    override func connect() {
+        guard let renderer else { return }
+        model.viewer = self
+        if !model.stars.isEmpty { renderer.setDirections(model.stars) }
+        model.starsChanged = { renderer.setDirections($0) }
+        model.requestDraw = { [weak self] in self?.needsDisplay = true }
+        model.takeKeyboard = { [weak self] in self.map { _ = $0.window?.makeFirstResponder($0) } }
+    }
+
     override func stop() {
         super.stop()
+        NotificationCenter.default.removeObserver(self)
+        guard model.viewer === self else { return }
         model.requestDraw = {}
         model.starsChanged = { _ in }
         model.takeKeyboard = {}
         model.releaseKeys()
-        NotificationCenter.default.removeObserver(self)
     }
 
     @objc private func releaseKeys() { model.releaseKeys() }

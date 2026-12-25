@@ -13,6 +13,7 @@ import simd
     var problem: String? { get set }
     var frameReport: String { get set }
     var requestDraw: () -> Void { get set }
+    var viewer: AnyObject? { get set }
     var timeUntilNextFrame: TimeInterval { get }
     func scene(size: CGSize, now: Date) throws -> SolarSystemScene
     func turn(x: Double, y: Double)
@@ -45,6 +46,8 @@ import simd
     let speeds = Array(SimulationClock.speeds.prefix(5))
     @ObservationIgnored var options = SkyOptions.standard { didSet { requestDraw() } }
     @ObservationIgnored var requestDraw: () -> Void = {}
+    /// The view that shows this now. A view that closes late must not cut off the one that replaced it.
+    @ObservationIgnored weak var viewer: AnyObject?
     @ObservationIgnored var place: GeographicLocation? { didSet { if place != oldValue { findNextPass(); requestDraw() } } }
     @ObservationIgnored let swarm = SatelliteSwarm()
 

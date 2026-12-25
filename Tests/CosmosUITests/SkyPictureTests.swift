@@ -22,7 +22,7 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         model.atmosphere = SkyAtmosphere.shared
         model.setDate(try Date(date, strategy: .iso8601))
         model.setRate(0)
-        let renderer = try SkyMapRenderer.make(model: model, files: files)
+        let (renderer, _) = try SkyMapRenderer.make(model: model, files: files)
         model.directionsChanged = { directions in
             renderer.setDirections(directions.stars)
             renderer.setLines(figures: directions.figures, borders: directions.borders)
@@ -155,7 +155,7 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         let files = try RealFiles.environment(), scenery = await SkyScenery.load(files).scenery, photo = try #require(scenery.landscapes[landscape])
         let model = SkyMapModel(engine: try RealFiles.engine.get(), catalogue: try RealFiles.stars.get(), constellations: nil, deepSky: nil, scenery: scenery, place: greenwich)
         model.landscape = landscape
-        let renderer = try SkyMapRenderer.make(model: model, files: files)
+        let (renderer, _) = try SkyMapRenderer.make(model: model, files: files)
         for _ in 0..<200 where renderer.landscape == nil { try await Task.sleep(for: .milliseconds(50)) }
         for azimuth in stride(from: 7.5, to: 360, by: 30) {
             let turned = (azimuth - model.landscapeTurn).truncatingRemainder(dividingBy: 360), column = Int(turned < 0 ? turned + 360 : turned)
@@ -201,7 +201,7 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         model.setRate(0)
         _ = try model.scene(size: size)
         await model.finishRefreshing()
-        let renderer = try SkyMapRenderer.make(model: model, files: files)
+        let (renderer, _) = try SkyMapRenderer.make(model: model, files: files)
         renderer.setDirections(model.directions.stars)
         renderer.setLines(figures: model.directions.figures, borders: model.directions.borders)
         renderer.setPictureGrids(model.directions.pictures)

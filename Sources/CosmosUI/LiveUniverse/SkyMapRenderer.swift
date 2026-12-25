@@ -5,7 +5,10 @@ import Foundation
 
 /// Sets up the renderer of the sky map. Large files load later; one that is unusable leaves its part out and the map working.
 @MainActor enum SkyMapRenderer {
-    static func make(model: SkyMapModel, files: AppEnvironment) throws -> SkyRenderer {
+    /// What to do when the model has another landscape or has finished calculating the air.
+    struct SceneryUpdates { let landscape: (Landscape) -> Void, air: () -> Void }
+
+    static func make(model: SkyMapModel, files: AppEnvironment) throws -> (SkyRenderer, SceneryUpdates) {
         let metal = try MetalContext(shaderSource: files.skyShaderSource())
         func store(_ width: Int, _ what: String, _ locate: @escaping (String) throws -> URL) -> SurfaceMapStore {
             let store = SurfaceMapStore(context: metal, smallWidth: width, locate: locate)
@@ -39,8 +42,6 @@ import Foundation
                                     transmittance: atmosphere.transmittance)
             } catch { model.problem = "The daylight could not be prepared. \(error)" }
         }
-        model.landscapeChanged = showLandscape
-        model.atmosphereChanged = { showAir() }
         showLandscape(model.landscape)
         showAir()
         load("The Milky Way") { renderer.skyMap = try await SpaceTextures.compressed(contentsOf: files.spaceFile("milky-way.astc"), device: metal.device) }
@@ -50,6 +51,6 @@ import Foundation
                 renderer.drawings = try await SpaceTextures.drawings(contentsOf: drawings.map { try files.artwork("\($0.file).png") }, device: metal.device, queue: metal.queue)
             }
         }
-        return renderer
+        return (renderer, SceneryUpdates(landscape: showLandscape, air: showAir))
     }
 }

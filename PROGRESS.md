@@ -20,7 +20,12 @@ The user found the sky map too plain next to the paid Stellarium. The sky, the g
 the toolbar. macOS had recorded five such crashes that day. The window now has one shared search field, and `WindowTests` opens
 every section after every other one in a real window. In the installed app, Live Universe to Space Missions and back was tried too, without a crash.
 
-All 333 tests pass. The app is 222 MB and still has three permissions: sandbox, location and outgoing connections. The running test copy had no
+**A second fault came with that fix, and is fixed too.** After Live Universe or Space Missions, Cosmic Journey redrew only about once a second when
+dragged or zoomed. Live Universe did the same after Cosmic Journey, and so did the Deep Space page. SwiftUI builds views that it never shows, and closing
+such a view cut the visible one off from its controls. A view now connects only when it appears in the window. `ResponseTests` checks all four 3D
+views after every other section; it fails with the old code.
+
+All 334 tests pass. The app is 222 MB and still has three permissions: sandbox, location and outgoing connections. The running test copy had no
 network connections and used about 6 % of one CPU core in real time, with 430 to 530 MB of memory.
 
 ### Not checked

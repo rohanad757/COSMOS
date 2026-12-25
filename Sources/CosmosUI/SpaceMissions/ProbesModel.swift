@@ -31,6 +31,8 @@ import simd
     let speeds = [SimulationClock.speeds[0]] + SimulationClock.speeds.suffix(3) + [.init(title: "1 Month per Second", rate: 2_629_800), .init(title: "1 Year per Second", rate: 31_557_600)]
     @ObservationIgnored var options = SkyOptions.standard { didSet { requestDraw() } }
     @ObservationIgnored var requestDraw: () -> Void = {}
+    /// The view that shows this now. A view that closes late must not cut off the one that replaced it.
+    @ObservationIgnored weak var viewer: AnyObject?
     /// Circling the centre, on ecliptic axes.
     @ObservationIgnored private(set) var camera = overview
     @ObservationIgnored private var glide: (camera: OrbitCamera, centre: SIMD3<Double>, start: Date)?
