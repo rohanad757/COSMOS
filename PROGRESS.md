@@ -14,7 +14,12 @@ The user wanted the theme of the film *Interstellar* when Live Universe opens. I
 
 All 357 tests pass, run in parts. Music files are in `.gitignore`, because the repository is public.
 
-The user chose the file in the installed app and confirmed that it plays.
+In the installed app the user's file starts by itself when COSMOS opens in Live Universe, stops in Space Missions and starts again on return; macOS reported
+the sound output each time. The file was put into the app's own folder by hand, at the user's request.
+
+### Not checked
+
+- Choosing a file in the file window of the installed app. macOS does not let test tools click there.
 
 ## Satellites in Live Universe (2026-12-25)
 
