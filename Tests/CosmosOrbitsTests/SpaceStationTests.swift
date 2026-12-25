@@ -48,6 +48,10 @@ struct SpaceStationTests {
             let look = ground.look(at: AstronomyEngine.fromTEME(at: Self.engine.time(at: date)) * (try station.state(at: date)).position)
             func vector(_ a: Double, _ h: Double) -> SIMD3<Double> { SIMD3(cos(h * .pi / 180) * cos(a * .pi / 180), cos(h * .pi / 180) * sin(a * .pi / 180), sin(h * .pi / 180)) }
             worst = max(worst, simd_distance(vector(azimuth, altitude) * distance, vector(look.direction.azimuth, look.direction.altitude) * look.distance))
+            // The sky map takes a shorter way to the same place.
+            let sighting = try #require(try SkyWatch(engine: Self.engine, station: ground, date: date).sighting(of: station))
+            let seen = HorizontalCoordinates(direction: sighting.direction)
+            worst = max(worst, simd_distance(vector(azimuth, altitude) * distance, vector(seen.azimuth, seen.altitude) * sighting.distance))
             if let last = groups.last?.last, date.timeIntervalSince(last.date) < 90 { groups[groups.count - 1].append((date, altitude)) } else { groups.append([(date, altitude)]) }
         }
         #expect(worst < 8)
@@ -62,6 +66,31 @@ struct SpaceStationTests {
             #expect(pass.set.date >= above.last!.date.addingTimeInterval(-3) && pass.set.date.timeIntervalSince(above.last!.date) < 63)
             #expect(pass.highest.direction.altitude > above.map(\.altitude).max()! - 0.4)
         }
+    }
+
+    /// The path drawn on the sky map agrees with the pass worked out for the list, also about Earth's shadow.
+    @Test func tracksAgreeWithPasses() throws {
+        let station = try station(), interval = DateInterval(start: station.elements.epoch, duration: 5 * 86_400)
+        let sydney = GeographicLocation(latitude: -33.8688, longitude: 151.2093)!
+        var entering = 0, leaving = 0
+        for (place, pass) in try [Self.greenwich, sydney].flatMap({ place in try PassFinder(engine: Self.engine, place: place, interval: interval).passes(of: station, onlyVisible: true).map { (place, $0) } }) {
+            let ground = GroundStation(place)
+            let track = try SkyWatch(engine: Self.engine, station: ground, date: pass.highest.date).track(of: station, engine: Self.engine, step: 10, limit: 1_800)
+            #expect(track.first!.date < pass.rise.date && track.last!.date > pass.set.date)
+            #expect(abs(track.map(\.sighting.altitude).max()! - pass.highest.direction.altitude) < 0.01)
+            if pass.visible!.from.date > pass.rise.date + 40 {
+                // Either it was still in the shadow, or the sky not yet dark.
+                let before = track.filter { $0.date < pass.visible!.from.date - 60 }
+                if before.contains(where: { $0.sighting.sunlight == .none }) { leaving += 1 }
+            }
+            if pass.endsInShadow {
+                entering += 1
+                let end = pass.visible!.until.date
+                #expect(track.filter { $0.date > pass.visible!.from.date + 1 && $0.date < end - 1 }.allSatisfy { $0.sighting.sunlight == .full })
+                #expect(track.filter { $0.date > end + 60 }.allSatisfy { $0.sighting.sunlight == .none })
+            }
+        }
+        #expect(entering + leaving > 2, "\(entering) \(leaving)")
     }
 
     @Test func groundPointsAndSunlight() throws {

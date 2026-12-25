@@ -139,7 +139,7 @@ pixel backwards with the same steps as `LightPath`, and tests compare the two. T
 | StarCatalogueService | `StarCatalogue` |
 | DeepSpaceCatalogue | `DeepSkyCatalogue`, `ConstellationCatalogue`, `SurveyMap` |
 | DataProviderManager | `Downloader`, `NetworkPolicy`, `DownloadRepository` |
-| SatelliteTrackingService | `SGP4`, `SatelliteSwarm`, `TrackerModel`, `PassFinder` |
+| SatelliteTrackingService | `SGP4`, `SatelliteSwarm`, `TrackerModel`, `PassFinder`; in the sky map `SkyWatch` and `SkySatellites`, which only read saved orbits |
 | (not named) Earth rotation, time zones | `EarthOrientationTable`, `TimeZoneFinder` |
 | CoordinateEngine, AstronomyEngine | `AstronomyEngine` |
 | SolarSystemRenderer | `SolarSystemRenderer`, fed by `SolarSystemSceneBuilder` and `SolarSystemModel` |

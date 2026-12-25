@@ -110,7 +110,7 @@ public extension DataProvider {
         DataProvider(id: "celestrak", name: "CelesTrak", purpose: "Satellite orbital elements",
                      classification: .predictedTrajectory, terms: "Dr. T.S. Kelso, from US Space Force data. Free under its usage policy: at most one request for each list every 2 hours",
                      host: "celestrak.org", minimumRefreshInterval: 7_200,
-                     sections: [.spaceMissions], isInUse: true),
+                     sections: [.liveUniverse, .spaceMissions], isInUse: true),
         DataProvider(id: "horizons", name: "JPL Horizons", purpose: "Paths of spacecraft in the solar system",
                      classification: .predictedTrajectory, terms: "NASA/JPL; one request at a time. Kept for a week",
                      host: "ssd.jpl.nasa.gov", minimumRefreshInterval: 86_400,

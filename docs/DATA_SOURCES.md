@@ -200,7 +200,7 @@ Also considered: the Gaia DR3 colour map (stars only; nebulae do not show), PanS
 
 | Service | Used for | Rules kept |
 |---|---|---|
-| [CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php) | Orbits of satellites, as CSV | Each list at most every 2 hours by its rules; COSMOS asks every 4 hours at most and stops for a while after an error |
+| [CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php) | Orbits of satellites, as CSV | Each list at most every 2 hours by its rules; COSMOS asks every 4 hours at most and stops for a while after an error. Live Universe reads the saved lists of space stations and brightest satellites and never asks for them |
 | [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | Paths of 16 spacecraft | One request at a time; kept for a week |
 | [NASA DSN Now](https://eyes.nasa.gov/apps/dsn-now/dsn.html) | Which antenna talks to which spacecraft | Made for NASA's own page, not promised to last. Read only while Deep Space is open |
 | [Launch Library 2](https://thespacedevs.com/llapi) | Launches and people in space | 15 requests an hour without an account; launches at most hourly |

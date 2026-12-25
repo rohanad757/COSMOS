@@ -104,7 +104,7 @@ private let sample = [Migration("CREATE TABLE item (name TEXT NOT NULL UNIQUE, p
         try await database.run("INSERT INTO setting VALUES ('skyOptions', '9')")
         let repository = SettingsRepository(database: database)
         var settings = try await repository.load()
-        #expect(settings.skyOptions == [.ground, .starNames, .constellationLines, .constellationNames, .deepSky, .orbits, .skySurvey, .longExposure, .milkyWay, .atmosphere, .twinkling])
+        #expect(settings.skyOptions == [.ground, .starNames, .constellationLines, .constellationNames, .deepSky, .orbits, .skySurvey, .longExposure, .milkyWay, .atmosphere, .twinkling, .satellites])
         settings.skyOptions = [.ground]
         try await repository.save(settings)
         #expect(try await repository.load().skyOptions == [.ground])
@@ -116,7 +116,7 @@ private let sample = [Migration("CREATE TABLE item (name TEXT NOT NULL UNIQUE, p
         try await database.run("INSERT INTO setting VALUES ('mapOptions', '1'), ('skyOptions', '15')")
         let repository = SettingsRepository(database: database)
         var settings = try await repository.load()
-        #expect(settings.skyOptions == [.ground, .deepSky, .orbits, .skySurvey, .longExposure, .milkyWay, .atmosphere, .twinkling])
+        #expect(settings.skyOptions == [.ground, .deepSky, .orbits, .skySurvey, .longExposure, .milkyWay, .atmosphere, .twinkling, .satellites])
         settings.skyOptions = [.ground]
         try await repository.save(settings)
         #expect(try await repository.load().skyOptions == [.ground])

@@ -17,6 +17,8 @@ enum SkyObject: Hashable, Sendable {
     case deepSky(Int)
     /// Position in the file of faint stars.
     case deepStar(Int)
+    /// Catalogue number.
+    case satellite(Int)
 }
 
 /// The state of the sky map: what time it shows, where it looks and what is selected.
@@ -38,6 +40,7 @@ final class SkyMapModel: TimeControlled {
     let constellations: ConstellationCatalogue?
     let deepSky: DeepSkyCatalogue?
     let scenery: SkyScenery
+    let satellites: SkySatellites
     /// Whether the sky survey is part of the picture, which needs its credit.
     private(set) var showsSurvey = false
     /// Why no sharper images of the survey arrive, if so.
@@ -51,6 +54,8 @@ final class SkyMapModel: TimeControlled {
     @ObservationIgnored var darkness = SkyDarkness.countryside { didSet { requestDraw() } }
     /// Until it has been calculated, the sky is black at any time of day.
     @ObservationIgnored var atmosphere: SkyAtmosphere? { didSet { atmosphereChanged(); requestDraw() } }
+    /// For times written on the map.
+    @ObservationIgnored var timeZone = TimeZone.current { didSet { if timeZone != oldValue { requestDraw() } } }
     @ObservationIgnored var place: GeographicLocation? { didSet { if place != oldValue { placeChanged(from: oldValue) } } }
     /// Asks the view for a new picture.
     @ObservationIgnored var requestDraw: () -> Void = {}
@@ -81,18 +86,19 @@ final class SkyMapModel: TimeControlled {
     /// The map keeps moving for a moment after a quick drag. Points per second.
     @ObservationIgnored private var coast: (velocity: CGVector, last: Date)?
     /// The last picture, so that clicks refer to what was on screen.
-    @ObservationIgnored private(set) var shown: (view: SkyView, snapshot: SkySnapshot, conditions: SkyConditions?, scene: SkyScene, size: CGSize)?
+    @ObservationIgnored private(set) var shown: (view: SkyView, snapshot: SkySnapshot, date: Date, conditions: SkyConditions?, scene: SkyScene, size: CGSize)?
 
     private static let turnDuration = 0.8
 
     init(engine: AstronomyEngine, catalogue: StarCatalogue, constellations: ConstellationCatalogue?, deepSky: DeepSkyCatalogue?,
-         scenery: SkyScenery = SkyScenery(), surveyDetail: TileDownloader? = nil, place: GeographicLocation?) {
+         scenery: SkyScenery = SkyScenery(), surveyDetail: TileDownloader? = nil, orbits: Downloader? = nil, place: GeographicLocation?) {
         self.engine = engine
         self.catalogue = catalogue
         self.constellations = constellations
         self.deepSky = deepSky
         self.surveyDetail = surveyDetail
         self.scenery = scenery
+        satellites = SkySatellites(engine: engine, downloader: orbits)
         namedDeepSky = (deepSky?.objects ?? []).indices.filter { deepSky?.objects[$0].names.isEmpty == false }
         deepSkyRanking = (deepSky?.objects ?? []).enumerated().map { ($0, $1.prominence) }.sorted { $0.1 < $1.1 }
         self.place = place
@@ -195,6 +201,8 @@ final class SkyMapModel: TimeControlled {
             let size = shown?.snapshot.bodies.first { $0.body == body }?.angularDiameter ?? 0.5
             return size * (body == .saturn ? 5 : 2.6)
         case .star, .deepStar: return 3
+        // Only ever a point, so a view that shows where it is going.
+        case .satellite: return 24
         case .constellation(let index): return min(80, max(20, (constellations?.constellations[index].area ?? 600).squareRoot() * 1.7))
         case .deepSky(let index):
             // The survey shows no more detail than a view of about 0.3° does.
@@ -212,12 +220,14 @@ final class SkyMapModel: TimeControlled {
         let snapshot = try engine.snapshot(at: time, from: place)
         refreshDirections(for: date)
         moveCamera(now: now, size: size)
-        if isFollowing, let selection, let target = direction(of: selection, in: snapshot) {
-            look(at: SkyView(snapshot.frame).seen(target), now: now)
+        if isFollowing, let selection, let target = direction(of: selection, in: snapshot, at: date) {
+            let seen = SkyView(snapshot.frame).seen(target)
+            // A satellite sets within minutes. Following it further would only show the ground.
+            if case .satellite = selection, seen.z < 0 { stopFollowing() } else { look(at: seen, now: now) }
         }
         let view = SkyView(snapshot.frame), conditions = try conditions(for: snapshot, at: time)
-        let scene = try SkySceneBuilder(model: self, view: view, snapshot: snapshot, time: time, conditions: options.contains(.atmosphere) ? conditions : nil, size: size).scene(now: now)
-        shown = (view, snapshot, options.contains(.atmosphere) ? conditions : nil, scene, size)
+        let scene = try SkySceneBuilder(model: self, date: date, view: view, snapshot: snapshot, time: time, conditions: options.contains(.atmosphere) ? conditions : nil, size: size).scene(now: now)
+        shown = (view, snapshot, date, options.contains(.atmosphere) ? conditions : nil, scene, size)
         // Only when it changes, because every change lays out the window again.
         if showsSurvey != (scene.surveyStrength > 0.1) { showsSurvey.toggle() }
         return scene
@@ -236,8 +246,11 @@ final class SkyMapModel: TimeControlled {
     /// How long this picture stays accurate to half a pixel, in seconds. Twinkling is not counted.
     func timeUntilNextFrame(size: CGSize) -> Double {
         if isMoving { return 0 }
-        let radiansPerSecond = abs(clock.rate) * 2 * .pi / 86_164
-        return min(1, 0.25 / max(1e-9, radiansPerSecond * camera.focalLength(in: size)))
+        let radiansPerSecond = abs(clock.rate) * 2 * .pi / 86_164, focal = camera.focalLength(in: size)
+        let sky = 0.25 / max(1e-9, radiansPerSecond * focal)
+        // Satellites are much faster than the stars. A point of light may move a little further between two pictures.
+        let satellites = 0.4 / max(1e-9, abs(clock.rate) * (shown?.scene.fastestSatellite ?? 0) * focal)
+        return min(1, sky, satellites)
     }
 
     private func moveCamera(now: Date, size: CGSize) {
@@ -337,10 +350,12 @@ final class SkyMapModel: TimeControlled {
     }
 
     /// On ICRS axes.
-    func direction(of object: SkyObject, in snapshot: SkySnapshot) -> SIMD3<Double>? {
+    func direction(of object: SkyObject, in snapshot: SkySnapshot, at date: Date) -> SIMD3<Double>? {
         switch object {
         case .body(let body): snapshot.bodies.first { $0.body == body }?.direction
         case .star(let index): index < directions.stars.count ? SIMD3<Double>(directions.stars[index]) : nil
+        case .satellite(let number):
+            place.flatMap { satellites.places(at: date, from: $0)[number] }.map { SkyView(snapshot.frame).fromICRS.transpose * $0.now.direction }
         case .constellation(let index): index < directions.constellations.count ? directions.constellations[index] : nil
         case .deepSky(let index): index < directions.deepSky.count ? SIMD3<Double>(directions.deepSky[index]) : nil
         case .deepStar(let index):

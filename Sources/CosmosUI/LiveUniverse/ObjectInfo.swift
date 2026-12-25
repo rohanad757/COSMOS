@@ -113,8 +113,9 @@ extension SkyMapModel {
                                       .init(label: "Apparent size", value: PositionText.size(object)), .init(label: "Distance", value: PositionText.distance(object))], warning: nil,
                               rows: rows(position.apparent, position.astrometric, position.horizontal) + details, classification: .catalogueMeasurement,
                               source: "OpenNGC\(object.kind == .globularCluster && object.distance != nil ? " and Harris 1996 (2010 edition)" : ""). An outline on the map is a symbol, not an image")
+        case .satellite(let number): return try satelliteInfo(number, at: date, snapshot: snapshot, sunAltitude: sunAltitude)
         case .constellation(let index):
-            guard let constellations, let direction = direction(of: object, in: snapshot) else { throw EphemerisError.outsideCoverage }
+            guard let constellations, let direction = direction(of: object, in: snapshot, at: date) else { throw EphemerisError.outsideCoverage }
             let constellation = constellations.constellations[index], equatorial = SkyCamera.angles(snapshot.frame.toEquatorial * direction)
             let horizontal = snapshot.frame.toHorizontal.map { HorizontalCoordinates(direction: $0 * direction) }
             let brightest = catalogue.stars.first { constellations.constellation(at: EquatorialCoordinates(rightAscension: $0.rightAscension, declination: $0.declination)).id == constellation.id }

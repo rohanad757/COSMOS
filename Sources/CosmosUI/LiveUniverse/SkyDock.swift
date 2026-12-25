@@ -15,6 +15,7 @@ struct SkyDock: View {
             line
             toggle("Galaxies, Nebulae and Clusters", "hurricane", .deepSky)
             toggle("Milky Way", "sparkles", .milkyWay)
+            toggle("Space Stations and Satellites", "antenna.radiowaves.left.and.right", .satellites)
             toggle("Celestial Coordinates", "globe", .equatorialGrid)
             toggle("Altitude and Azimuth", "scope", .horizontalGrid)
             line

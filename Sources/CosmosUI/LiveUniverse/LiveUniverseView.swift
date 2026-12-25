@@ -19,13 +19,20 @@ struct LiveUniverseView: View {
                 model.options = options
                 model.landscape = coordinator.settings.landscape
                 model.darkness = coordinator.settings.skyDarkness
+                model.timeZone = coordinator.location.timeZone
                 model.place = coordinator.location.place
             }
             .task(id: coordinator.settings.loadsSurveyDetail) { await model.allowSurveyDetail(coordinator.settings.loadsSurveyDetail) }
+            .task {
+                // Space Missions may have saved newer orbits since the last visit.
+                await model.satellites.load()
+                model.requestDraw()
+            }
             .onChange(of: options) { model.options = $1 }
             .onChange(of: coordinator.settings.landscape) { model.landscape = $1 }
             .onChange(of: coordinator.settings.skyDarkness) { model.darkness = $1 }
             .onChange(of: coordinator.location.place) { model.place = $1 }
+            .onChange(of: coordinator.location.timeZone) { model.timeZone = $1 }
             .task(id: PlanKey(place: coordinator.location.place, selection: model.selection)) {
                 // Follows the shown time from night to night. Does nothing while the night stays the same.
                 while !Task.isCancelled {
@@ -68,6 +75,7 @@ struct SkyControls: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 10) {
                     SkyConditionsPanel(model: model, planner: planner, coordinator: coordinator)
+                    if options.contains(.satellites), coordinator.location.place != nil { SatellitePanel(model: model, planner: planner, coordinator: coordinator) }
                     messages
                 }
                 Spacer(minLength: 0)
@@ -139,6 +147,7 @@ struct SkySearchResult: View {
         switch object {
         case .body(let body): body == .sun ? "Star" : body == .moon ? "Moon" : body.kind
         case .star, .deepStar: "Star"
+        case .satellite(let number): model.satellites[number]?.elements.kind ?? "Satellite"
         case .constellation: "Constellation"
         case .deepSky(let index): model.deepSky?.objects[index].kind.title ?? ""
         }
@@ -152,6 +161,7 @@ extension SkyObject {
         case .body(.moon): "moon.fill"
         case .body: "circle.fill"
         case .star, .deepStar: "star.fill"
+        case .satellite: "antenna.radiowaves.left.and.right"
         case .constellation: "point.3.connected.trianglepath.dotted"
         case .deepSky: "hurricane"
         }

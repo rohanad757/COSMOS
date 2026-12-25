@@ -20,6 +20,9 @@ public struct SatellitePass: Sendable, Identifiable, Equatable {
     /// True when it fades because it enters Earth's shadow and not because it sinks.
     public var endsInShadow = false
 
+    /// Whether the orbit data are too old by then for a time to the minute.
+    public var isFarOff: Bool { elements.orbitClass == .low && rise.date.timeIntervalSince(elements.epoch) > 4 * 86_400 }
+
     public var id: String { "\(elements.catalogueNumber) \(rise.date.timeIntervalSince1970)" }
 
     public static func == (a: Self, b: Self) -> Bool {

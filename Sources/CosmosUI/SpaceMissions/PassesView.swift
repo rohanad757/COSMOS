@@ -106,7 +106,7 @@ private struct PassRow: View {
     let chart: () async -> PassesModel.Chart?
     @State private var sky: PassesModel.Chart?
     /// Air drag and engine firings make low orbits uncertain by then.
-    private var isFarOff: Bool { pass.elements.orbitClass == .low && pass.rise.date.timeIntervalSince(pass.elements.epoch) > 4 * 86_400 }
+    private var isFarOff: Bool { pass.isFarOff }
 
     var body: some View {
         let from = pass.visible?.from ?? pass.rise, highest = pass.visible?.highest ?? pass.highest, until = pass.visible?.until ?? pass.set

@@ -8,6 +8,7 @@ import simd
 /// Decides what goes into one picture: how bright the sky is, how faint the stars, which planets, which labels.
 @MainActor struct SkySceneBuilder {
     let model: SkyMapModel
+    let date: Date
     let view: SkyView
     let snapshot: SkySnapshot
     let time: AstronomicalTime
@@ -15,8 +16,8 @@ import simd
     let conditions: SkyConditions?
     let size: CGSize
 
-    private var camera: SkyCamera { model.camera }
-    private var options: SkyOptions { model.options }
+    var camera: SkyCamera { model.camera }
+    var options: SkyOptions { model.options }
     private var showsGround: Bool { view.isHorizontal && options.contains(.ground) }
 
     /// Closer views show fainter stars, as a telescope does. About magnitude 6, the naked-eye limit, at 60°.
@@ -30,7 +31,7 @@ import simd
     /// The faintest star for the unaided eye without any air or light.
     private static let darkLimit = 6.4
 
-    private var starlight: Double { conditions?.starlight ?? 1 }
+    var starlight: Double { conditions?.starlight ?? 1 }
 
     func scene(now: Date) throws -> SkyScene {
         let step = Self.gridStep(fieldOfView: camera.fieldOfView), showsHorizontalGrid = view.isHorizontal && options.contains(.horizontalGrid)
@@ -79,10 +80,11 @@ import simd
                 bodyLabels.append(.init(body.body.name, at: centre, placement: .rightOf(gap: drawn.radius + 7), size: 13, colour: SIMD4(0.98, 0.86, 0.60, 0.95), isBold: true))
             }
         }
+        let satelliteLabels = addSatellites(to: &scene)
         markSelection(in: &scene)
         let starLabels = starLabels(gain: scene.gain, faintest: scene.faintestAnywhere, survey: scene.surveyStrength, behind: discs)
         // The most famous stars come before the constellations, the others after them.
-        scene.labels += cardinalLabels() + bodyLabels + starLabels.bright + deepSky.labels.famous + constellationLabels() + deepSky.labels.others + starLabels.others
+        scene.labels += cardinalLabels() + bodyLabels + satelliteLabels + starLabels.bright + deepSky.labels.famous + constellationLabels() + deepSky.labels.others + starLabels.others
         if showsHorizontalGrid {
             scene.labels += gridLabels(step: step, colour: SIMD4(0.45, 0.70, 0.60, 0.8), toFrame: matrix_identity_double3x3, isEquatorial: false)
         }
@@ -114,7 +116,7 @@ import simd
     }
 
     /// How faint a star may be at this place, for the unaided eye.
-    private func limit(toward direction: SIMD3<Double>) -> Double { conditions?.faintestMagnitude(toward: view.seen(direction)) ?? Self.darkLimit }
+    func limit(toward direction: SIMD3<Double>) -> Double { conditions?.faintestMagnitude(toward: view.seen(direction)) ?? Self.darkLimit }
 
     /// The colour that the air leaves of white light, with its strongest part at 1.
     private func airColour(toward direction: SIMD3<Double>) -> SIMD3<Double> {
@@ -138,7 +140,7 @@ import simd
     // MARK: Selection
 
     private func markSelection(in scene: inout SkyScene) {
-        guard let selection = model.selection, let direction = model.direction(of: selection, in: snapshot),
+        guard let selection = model.selection, let direction = model.direction(of: selection, in: snapshot, at: date),
               let centre = position(direction, evenIfHidden: true) else { return }
         let colour = SIMD4<Float>(0.62, 0.82, 1, 1), name = model.name(of: selection)
         let drawn: Double = if case .body(let body) = selection, let place = snapshot.bodies.first(where: { $0.body == body }) {
@@ -161,7 +163,7 @@ import simd
     /// On screen, or nil when outside the picture or below the ground.
     private func position(_ direction: SIMD3<Double>, evenIfHidden: Bool = false) -> CGPoint? { onScreen(view.seen(direction), evenIfHidden: evenIfHidden) }
 
-    private func onScreen(_ seen: SIMD3<Double>, evenIfHidden: Bool = false) -> CGPoint? {
+    func onScreen(_ seen: SIMD3<Double>, evenIfHidden: Bool = false) -> CGPoint? {
         if !evenIfHidden, model.isBehindGround(seen, isGroundShown: showsGround) { return nil }
         guard let point = camera.project(seen, in: size) else { return nil }
         // Room for the edge of a disc whose middle is outside.

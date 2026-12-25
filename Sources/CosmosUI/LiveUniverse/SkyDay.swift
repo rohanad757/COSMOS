@@ -1,5 +1,6 @@
 import CosmosAstronomy
 import CosmosCore
+import CosmosOrbits
 import Foundation
 import Observation
 import simd
@@ -128,6 +129,30 @@ final class SkyPlanner {
         } then: { model.find(object) }
     }
 
+    /// Goes to the start of the selected satellite's next flight that can be seen, counted from the shown time.
+    func showNextPass(_ model: SkyMapModel) {
+        guard case .satellite(let number) = model.selection, let satellite = model.satellites[number], let place = model.place, !isSearching else { return }
+        isSearching = true
+        message = nil
+        Task { [engine = model.engine, start = model.clock.date(at: .now)] in
+            defer { isSearching = false }
+            do {
+                // A little later than now, so that a second click finds the following one.
+                if let pass = try await SkySatellites.nextVisiblePass(of: satellite, engine: engine, place: place, after: start + 60) { show(pass, in: model) } else {
+                    message = "It cannot be seen from here while its orbit data are good enough, until \(PositionText.time(satellite.elements.epoch + SkySatellites.usableDays * 86_400, in: .gmt))."
+                }
+            } catch { message = "No time could be found. \(error)" }
+        }
+    }
+
+    /// Follows the satellite from the moment it can first be seen.
+    func show(_ pass: SatellitePass, in model: SkyMapModel) {
+        guard let start = pass.visible?.from.date else { return }
+        // If it is under way right now, the real sky is the better show.
+        if start < .now, pass.visible!.until.date > .now { model.returnToNow() } else { model.setDate(start); model.setRate(1) }
+        model.find(.satellite(pass.elements.catalogueNumber))
+    }
+
     private func find(_ model: SkyMapModel, orSay failure: String = "", _ search: @escaping @Sendable (AstronomyEngine, GeographicLocation) throws -> Date?, then: @escaping () -> Void = {}) {
         guard let place = model.place, !isSearching else { return }
         isSearching = true
@@ -153,13 +178,15 @@ extension SkyMapModel {
     func target(of object: SkyObject?) -> SkyTarget? {
         guard let object else { return nil }
         if case .body(let body) = object { return .body(body) }
+        // Satellites cross the sky many times a day, so they have no single path through a night.
+        if case .satellite = object { return nil }
         guard let shown else { return nil }
-        return direction(of: object, in: shown.snapshot).map(SkyTarget.fixed)
+        return direction(of: object, in: shown.snapshot, at: shown.date).map(SkyTarget.fixed)
     }
 
     /// Degrees above the horizon in the picture on screen, with refraction.
     func altitude(of object: SkyObject) -> Double? {
-        guard let shown, shown.view.isHorizontal, let direction = direction(of: object, in: shown.snapshot) else { return nil }
+        guard let shown, shown.view.isHorizontal, let direction = direction(of: object, in: shown.snapshot, at: shown.date) else { return nil }
         return HorizontalCoordinates(direction: shown.view.fromICRS * direction).refractedAltitude
     }
 }

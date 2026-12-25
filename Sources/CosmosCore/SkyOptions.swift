@@ -37,9 +37,12 @@ public struct SkyOptions: OptionSet, Sendable, Hashable {
     /// The real sky with its nebulae and galaxies, from the Digitized Sky Survey.
     public static let skySurvey = SkyOptions(rawValue: 1 << 20)
 
+    /// Space stations and bright satellites in the sky map.
+    public static let satellites = SkyOptions(rawValue: 1 << 21)
+
     /// Every option this version has. Saved with the settings, so that a later version can tell "switched off" from "did not exist".
-    public static let all = SkyOptions(rawValue: (1 << 21) - 1)
+    public static let all = SkyOptions(rawValue: (1 << 22) - 1)
 
     public static let standard: SkyOptions = [.ground, .cardinalPoints, .planetLabels, .starNames, .constellationLines, .constellationNames,
-                                            .deepSky, .orbits, .skySurvey, .longExposure, .milkyWay, .atmosphere, .twinkling]
+                                            .deepSky, .orbits, .skySurvey, .longExposure, .milkyWay, .atmosphere, .twinkling, .satellites]
 }

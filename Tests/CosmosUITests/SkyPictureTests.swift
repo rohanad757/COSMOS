@@ -2,6 +2,7 @@ import AppKit
 import CosmosAstronomy
 import CosmosCore
 import CosmosMissions
+import CosmosOrbits
 import CosmosRendering
 @testable import CosmosUI
 import Foundation
@@ -122,6 +123,26 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         }
     }
 
+    /// The Space Station on its way across the stars, with its path out of Earth's shadow, and the same sky without anything selected.
+    @Test func drawsSatellites() async throws {
+        let satellites = try SavedOrbits.satellites.get()
+        let passes = try PassFinder(engine: RealFiles.engine.get(), place: greenwich, interval: DateInterval(start: satellites[0].elements.epoch, duration: 6 * 86_400)).passes(of: satellites[0], onlyVisible: true)
+        let pass = try #require(passes.filter { $0.visible!.from.date > $0.rise.date + 40 }.max { $0.visible!.highest.direction.altitude < $1.visible!.highest.direction.altitude }), date = pass.visible!.highest.date
+        let (model, renderer) = try await map(date.formatted(.iso8601))
+        model.timeZone = .gmt
+        model.satellites.set(satellites)
+        try look(at: .satellite(25_544), model)
+        let all = try await draw("satellites", model, renderer)
+        model.options.remove(.satellites)
+        let none = try await draw("satellites-off", model, renderer)
+        // In the middle of the picture, and gone without the option.
+        func light(_ pixels: [UInt8]) -> Int { (696..<706).flatMap { y in (996..<1_006).map { x in Int(pixels[(y * 2_000 + x) * 4 + 1]) } }.max()! }
+        #expect(light(all.pixels) > 200 && light(all.pixels) > light(none.pixels) + 60, "\(light(all.pixels)) \(light(none.pixels))")
+        model.options.insert(.satellites)
+        model.select(.satellite(25_544))
+        try await draw("satellites-path", model, renderer)
+    }
+
     @Test func drawsTheDesert() async throws {
         let (model, renderer) = try await map("2026-07-12T21:30:00Z", at: GeographicLocation(latitude: -30, longitude: 20), landscape: .desert)
         try look(at: .body(.moon), model)
@@ -221,6 +242,7 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         let (renderer, _) = try SkyMapRenderer.make(model: model, files: files)
         renderer.setDirections(model.directions.stars)
         renderer.setLines(figures: model.directions.figures, borders: model.directions.borders)
+        model.satellites.set(try SavedOrbits.satellites.get())
         model.follow(.deepSky(try #require(try RealFiles.deepSky.get().index(ofNumber: "M42"))))
         let planner = SkyPlanner()
         for _ in 0..<3 { _ = try renderer.render(model.scene(size: size, now: .now + 5), size: size, scale: 1); try await Task.sleep(for: .milliseconds(600)) }

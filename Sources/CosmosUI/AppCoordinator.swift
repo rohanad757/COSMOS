@@ -76,13 +76,15 @@ public final class AppCoordinator {
         if let astronomy, let stars {
             let extra = await SkyScenery.load(environment)
             if let problem = extra.problem { notice = "Parts of the sky map are missing. \(problem)" }
+            // Shared, so that the sky map shows the orbits that Space Missions has saved.
+            let downloader = environment.makeDownloader()
             let model = SkyMapModel(engine: astronomy, catalogue: stars, constellations: constellations, deepSky: deepSky,
-                                    scenery: extra.scenery, surveyDetail: environment.makeTileDownloader(), place: location.place)
+                                    scenery: extra.scenery, surveyDetail: environment.makeTileDownloader(), orbits: downloader, place: location.place)
             skyMap = model
             // Takes a moment, during which the map can already be used.
             Task { model.atmosphere = await Self.atmosphere() }
             solarSystem = SolarSystemModel(engine: astronomy, catalogue: stars)
-            missions = MissionsModel(engine: astronomy, catalogue: stars, downloader: environment.makeDownloader())
+            missions = MissionsModel(engine: astronomy, catalogue: stars, downloader: downloader)
         }
         isReady = true
     }

@@ -28,6 +28,10 @@ extension SkyMapModel {
             if radius < 4, let magnitude = body.magnitude, shown.conditions?.starlight == 0, !isVisible(body.direction, magnitude) { continue }
             consider(.body(body.body), body.direction, magnitude: radius > 12 ? -2 : body.magnitude ?? 0, reach: max(12, radius))
         }
+        for satellite in visibleSatellites(at: shown.date, starlight: shown.conditions?.starlight ?? 1) {
+            let direction = shown.view.fromICRS.transpose * satellite.now.direction
+            if isVisible(direction, SkySatellites.drawnMagnitude(satellite.number)) { consider(.satellite(satellite.number), direction, magnitude: 0, reach: 16) }
+        }
         let faintest = shown.scene.faintestAnywhere
         for index in visibleStars(view: shown.view, camera: camera, size: shown.size, faintest: faintest) {
             let direction = SIMD3<Double>(directions.stars[index]), magnitude = catalogue.stars[index].magnitude

@@ -215,6 +215,8 @@ public struct SkyScene: Sendable {
     public var globes: [Globe] = []
     /// Drawn in order.
     public var sprites: [Sprite]
+    /// Radians per second across the sky of the fastest satellite in the picture. Decides how soon the next picture is needed.
+    public var fastestSatellite = 0.0
     /// Most important first. Labels that would overlap an earlier one are left out.
     public var labels: [Label]
 

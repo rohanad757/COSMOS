@@ -27,9 +27,13 @@ The ground is a photograph from South Africa, not your own surroundings; choose 
 | Pause or run time | Space |
 | Find something | Search field: planet, constellation, star, galaxy or nebula by name; HIP, Messier, NGC or IC number |
 | See real nebulae and galaxies | Zoom in, or Go Closer; try M42, M31, the Horsehead Nebula or the Veil Nebula |
-| Show or hide lines, names, drawings, borders, the real sky, grids, daylight, ground | The dock, or Sky > Show |
+| See the Space Station and bright satellites | Show in the panel at the top left goes to the next pass; Next Visible Pass in a satellite's card does the same for others. Search for "ISS" or a satellite's name |
+| Show or hide satellites, lines, names, drawings, borders, the real sky, grids, daylight, ground | The dock, or Sky > Show |
 
 The Sky menu has zoom, time and display options too.
+
+Satellites need orbits that Space Missions saved. Open it once with internet access, and every few days after that. Live Universe itself never downloads them.
+They are predictions, and appear only while the Sun lights them and the sky is dark enough. They are hidden when time runs faster than 10 minutes per second.
 
 ## 3D solar system controls
 

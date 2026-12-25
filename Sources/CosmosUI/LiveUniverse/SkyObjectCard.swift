@@ -49,7 +49,13 @@ struct SkyObjectCard: View {
         HStack(spacing: 8) {
             Button(model.isFollowing ? "Following" : "Centre", systemImage: model.isFollowing ? "scope" : "dot.scope") { if model.isFollowing { model.stopFollowing() } else { model.follow(object) } }
                 .help(model.isFollowing ? "Stop following" : "Bring it to the middle and keep it there")
-            Button("Go Closer", systemImage: "plus.magnifyingglass") { model.approach(object) }.help("Zoom in until it fills the view")
+                .disabled(isSatellite && info.isUp == false && !model.isFollowing)
+            if isSatellite {
+                Button("Next Visible Pass", systemImage: "forward.end") { planner.showNextPass(model) }.disabled(planner.isSearching || model.place == nil)
+                    .help("Go to the next time it can be seen from here")
+            } else {
+                Button("Go Closer", systemImage: "plus.magnifyingglass") { model.approach(object) }.help("Zoom in until it fills the view")
+            }
         }
         .controlSize(.regular)
 
@@ -63,7 +69,7 @@ struct SkyObjectCard: View {
         }
 
         if let day = planner.day, let track = planner.track { NightChart(day: day, track: track, date: date, zone: zone) }
-        if info.isUp == false {
+        if info.isUp == false, !isSatellite {
             Button("Show When It Is Up", systemImage: "clock.arrow.circlepath") { planner.showWhenUp(model) }.disabled(planner.isSearching)
         }
         if let message = planner.message, !message.isEmpty { Text(message).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -72,7 +78,7 @@ struct SkyObjectCard: View {
         DisclosureGroup("About This Data") {
             VStack(alignment: .leading, spacing: 6) {
                 Text(info.classification.label).foregroundStyle(Theme.accent)
-                Text("\(info.source). Clouds are not considered. The sky’s brightness is calculated for clear air. Right ascension and declination are for the equator of date unless marked J2000.")
+                Text(isSatellite ? "\(info.source)." : "\(info.source). Clouds are not considered. The sky’s brightness is calculated for clear air. Right ascension and declination are for the equator of date unless marked J2000.")
                     .foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -81,6 +87,8 @@ struct SkyObjectCard: View {
         }
         .font(.callout)
     }
+
+    private var isSatellite: Bool { if case .satellite = object { true } else { false } }
 
     private func fact(_ row: ObjectInfo.Row) -> some View {
         VStack(alignment: .leading, spacing: 1) {

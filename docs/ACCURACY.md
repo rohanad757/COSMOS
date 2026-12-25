@@ -259,6 +259,15 @@ This rules out mirrored or shifted maps, but not errors of a degree or two.
 - A pass counts as visible from 10° above the horizon while the Sun is 6° or more below it and lights the satellite. Earth's shadow is
   calculated without the bending of light by the air, so a satellite may fade some seconds earlier or later.
 - Passes of low satellites more than 4 days after the orbit data are marked "About".
+
+In Live Universe (`Scripts/test.sh --filter 'SkySatelliteTests|SpaceStationTests'`):
+
+- The position of the International Space Station in the sky is checked against JPL Horizons, to within 8 km, and its drawn place against the same positions.
+- Satellites are shown up to 10 days from the date of their orbit data, with a warning after 4 days.
+- One is drawn only if it is above the horizon, at least partly in sunlight, and bright enough for the calculated sky.
+- **Brightness is not measured.** The orbit data do not contain it. The International Space Station is drawn at magnitude -1, because NASA describes it as
+  [like a very bright star](https://spotthestation.nasa.gov); all others at magnitude 2. Real ones vary with distance, angle and tumbling, and some would be invisible to the eye.
+- The short trail behind a satellite covers its last 8 seconds. It shows direction and speed; the eye sees only a moving point.
 - Spacecraft paths come from JPL Horizons as tables with 1-hour to 20-day steps, joined by curves that use position and velocity. For Juno and
   BepiColombo, which circle a planet, the place within the orbit is only approximate. The Voyager paths are predictions from radio tracking up to 1992.
 - "Light and radio take" is the distance now divided by the speed of light.

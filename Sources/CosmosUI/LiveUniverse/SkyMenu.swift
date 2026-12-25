@@ -12,6 +12,7 @@ struct SkyOptionToggles: View {
         Divider()
         toggle("Compass Points", .cardinalPoints)
         toggle("Planet Names", .planetLabels)
+        toggle("Space Stations and Satellites", .satellites)
         toggle("Star Names", .starNames)
         Divider()
         toggle("Real Sky with Nebulae and Galaxies", .skySurvey)

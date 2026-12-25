@@ -1,5 +1,26 @@
 # Progress
 
+## Satellites in Live Universe (2026-12-25)
+
+The Space Station and about 170 bright satellites cross the sky map, calculated for the user's place and time from the orbits that Space Missions saved.
+Live Universe reads these files and never downloads them.
+
+| Change | How it was checked |
+|---|---|
+| Satellites at their true place, moving smoothly, only when sunlit and the sky is dark enough | The Space Station against JPL Horizons, by calculation and in the drawn picture; tests by day, in Earth's shadow and with old data |
+| Path of the selected satellite with times, dim in Earth's shadow | Against the pass calculation; test picture; running app |
+| Panel with the next visible pass of the Space Station; Show goes there and follows it | Test; running app |
+| Search, click, card with distance, height, sunlight and age of the data; Next Visible Pass | Tests; the card in the running app |
+| Switch in the dock and in Sky > Show | Running app |
+| The view stops following a satellite that sets, instead of turning into the ground | Found in the running app, fixed, test added |
+
+All 352 tests pass, run in parts. The app is 228 MB and has the same three permissions.
+
+### Not checked
+
+- A real pass with one's own eyes, or against another program.
+- Searching and clicking on a satellite by hand in the running app, and frames per second with the window in view.
+
 ## The real sky instead of pictures (2026-12-25)
 
 The user did not want single pictures in Live Universe, but raw stars, the galaxy and the actual nebulae, from real data. The 36 pictures are gone. One continuous

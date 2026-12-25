@@ -67,7 +67,7 @@ import simd
     static let glideDuration = 1.4
     static let closest = 6_378.0 * 1.06, furthest = 600_000.0
     /// The two space stations, which carry people.
-    static let stations: Set<Int> = [25_544, 48_274]
+    nonisolated static let stations: Set<Int> = [25_544, 48_274]
 
     init(engine: AstronomyEngine) { self.engine = engine }
 
