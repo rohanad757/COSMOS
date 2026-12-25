@@ -104,6 +104,8 @@ open ~/Library/Developer/CosmosBuild/COSMOS.app
 Scripts/test.sh
 ```
 
+`Scripts/make-dmg.sh` packs the app into a disk image in Downloads, for dragging it to Applications. The logo is drawn by `Scripts/make-icon.swift`.
+
 Build output is kept in `~/Library/Developer/CosmosBuild`, not in the project. iCloud adds metadata to files in a synced
 Desktop, and that breaks the app's code signature. Set `COSMOS_BUILD_DIR` to use another folder.
 

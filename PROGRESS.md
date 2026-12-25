@@ -1,5 +1,14 @@
 # Progress
 
+## Version 0.2.0 as a setup file, with a logo (2026-12-25)
+
+- Logo: a ringed planet and a star, drawn by `Scripts/make-icon.swift` in every size macOS needs. An illustration, not a real planet.
+- `Scripts/make-dmg.sh` builds the app and packs it into a disk image of 212 MB with a shortcut to Applications. It contains no music.
+- Checked: the image is intact, the signature and the four permissions are right, macOS shows the logo, and the app starts from the image.
+- Not done: the full tests were not run for this build, at the user's request. All 357 passed shortly before; after that only the start folder and texts of the
+  music file window changed (13 related tests passed), and the logo was added.
+- Not notarised by Apple, which needs a paid developer account. It opens on this Mac; other Macs will warn or refuse.
+
 ## Music in Live Universe (2026-12-25)
 
 The user wanted the theme of the film *Interstellar* when Live Universe opens. It is copyrighted, so COSMOS does not contain or download it. It plays a file that the user chooses.

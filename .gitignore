@@ -9,3 +9,5 @@ xcuserdata/
 *.aif
 *.aiff
 *.flac
+# Built with Scripts/make-dmg.sh.
+*.dmg

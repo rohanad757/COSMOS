@@ -12,6 +12,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$output/app/release/Cosmos" "$app/Contents/MacOS/Cosmos"
 cp Resources/Info.plist "$app/Contents/Info.plist"
+cp Resources/AppIcon.icns "$app/Contents/Resources/"
 cp -R Resources/Landscapes Resources/Artwork Resources/Shaders Resources/Ephemeris Resources/Licences Resources/Stars \
   Resources/EarthOrientation Resources/Constellations Resources/DeepSky Resources/Maps Resources/Survey Resources/Science Resources/Space "$app/Contents/Resources/"
 xattr -cr "$app"
