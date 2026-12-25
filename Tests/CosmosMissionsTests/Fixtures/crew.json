@@ -1,0 +1,535 @@
+{
+ "count": 12,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "id": 582,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/582/",
+   "name": "Jessica Watkins",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 44,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/44/",
+    "name": "National Aeronautics and Space Administration",
+    "abbrev": "NASA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P254DT12H24M37S",
+   "eva_time": "P0D",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 2,
+     "name": "United States of America",
+     "alpha_2_code": "US",
+     "alpha_3_code": "USA",
+     "nationality_name": "American",
+     "nationality_name_composed": "Americano"
+    }
+   ],
+   "last_flight": "2026-10-01T15:10:06Z",
+   "first_flight": "2022-04-27T07:52:55Z",
+   "flights_count": 2,
+   "landings_count": 1,
+   "spacewalks_count": 0
+  },
+  {
+   "id": 638,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/638/",
+   "name": "Starman",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 121,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/121/",
+    "name": "SpaceX",
+    "abbrev": "SpX",
+    "type": {
+     "id": 3,
+     "name": "Commercial"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 6,
+    "name": "Non-Human"
+   },
+   "in_space": true,
+   "time_in_space": "P3242DT17H47M44S",
+   "eva_time": "P0D",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 17,
+     "name": "Unknown",
+     "alpha_2_code": "??",
+     "alpha_3_code": "???",
+     "nationality_name": "Earthling",
+     "nationality_name_composed": "Earthling"
+    }
+   ],
+   "last_flight": "2018-02-06T20:45:00Z",
+   "first_flight": "2018-02-06T20:45:00Z",
+   "flights_count": 1,
+   "landings_count": 0,
+   "spacewalks_count": 0
+  },
+  {
+   "id": 642,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/642/",
+   "name": "Joshua Kutryk",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 16,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/16/",
+    "name": "Canadian Space Agency",
+    "abbrev": "CSA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P83DT23H22M39S",
+   "eva_time": "PT14H10M",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 26,
+     "name": "Canada",
+     "alpha_2_code": "CA",
+     "alpha_3_code": "CAN",
+     "nationality_name": "Canadian",
+     "nationality_name_composed": "Canado"
+    }
+   ],
+   "last_flight": "2026-10-01T15:10:06Z",
+   "first_flight": "2026-10-01T15:10:06Z",
+   "flights_count": 1,
+   "landings_count": 0,
+   "spacewalks_count": 2
+  },
+  {
+   "id": 649,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/649/",
+   "name": "Anna Kikina",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 63,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/63/",
+    "name": "Russian Federal Space Agency (ROSCOSMOS)",
+    "abbrev": "RFSA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P320DT9H46M6S",
+   "eva_time": "P0D",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 5,
+     "name": "Russia",
+     "alpha_2_code": "RU",
+     "alpha_3_code": "RUS",
+     "nationality_name": "Russian",
+     "nationality_name_composed": "Russo"
+    }
+   ],
+   "last_flight": "2026-07-14T14:47:43Z",
+   "first_flight": "2022-10-05T16:00:57Z",
+   "flights_count": 2,
+   "landings_count": 1,
+   "spacewalks_count": 0
+  },
+  {
+   "id": 650,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/650/",
+   "name": "Pyotr Dubrov",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 63,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/63/",
+    "name": "Russian Federal Space Agency (ROSCOSMOS)",
+    "abbrev": "RFSA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P518DT3H30M22S",
+   "eva_time": "P1DT5H49M",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 5,
+     "name": "Russia",
+     "alpha_2_code": "RU",
+     "alpha_3_code": "RUS",
+     "nationality_name": "Russian",
+     "nationality_name_composed": "Russo"
+    }
+   ],
+   "last_flight": "2026-07-14T14:47:43Z",
+   "first_flight": "2021-04-09T07:42:41Z",
+   "flights_count": 2,
+   "landings_count": 1,
+   "spacewalks_count": 4
+  },
+  {
+   "id": 684,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/684/",
+   "name": "Tang Hongbo",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 17,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/17/",
+    "name": "China National Space Administration",
+    "abbrev": "CNSA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P309DT57M29S",
+   "eva_time": "PT22H13M",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 6,
+     "name": "China",
+     "alpha_2_code": "CN",
+     "alpha_3_code": "CHN",
+     "nationality_name": "Chinese",
+     "nationality_name_composed": "Sino"
+    }
+   ],
+   "last_flight": "2026-11-25T00:18:52Z",
+   "first_flight": "2021-06-17T01:22:31Z",
+   "flights_count": 3,
+   "landings_count": 2,
+   "spacewalks_count": 3
+  },
+  {
+   "id": 710,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/710/",
+   "name": "Luke Delaney",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 44,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/44/",
+    "name": "National Aeronautics and Space Administration",
+    "abbrev": "NASA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P83DT23H22M52S",
+   "eva_time": "P0D",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 2,
+     "name": "United States of America",
+     "alpha_2_code": "US",
+     "alpha_3_code": "USA",
+     "nationality_name": "American",
+     "nationality_name_composed": "Americano"
+    }
+   ],
+   "last_flight": "2026-10-01T15:10:06Z",
+   "first_flight": "2026-10-01T15:10:06Z",
+   "flights_count": 1,
+   "landings_count": 0,
+   "spacewalks_count": 0
+  },
+  {
+   "id": 713,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/713/",
+   "name": "Anil Menon",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 44,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/44/",
+    "name": "National Aeronautics and Space Administration",
+    "abbrev": "NASA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P162DT23H45M16S",
+   "eva_time": "P1DT9H39M",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 2,
+     "name": "United States of America",
+     "alpha_2_code": "US",
+     "alpha_3_code": "USA",
+     "nationality_name": "American",
+     "nationality_name_composed": "Americano"
+    }
+   ],
+   "last_flight": "2026-07-14T14:47:43Z",
+   "first_flight": "2026-07-14T14:47:43Z",
+   "flights_count": 1,
+   "landings_count": 0,
+   "spacewalks_count": 5
+  },
+  {
+   "id": 764,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/764/",
+   "name": "Zhu Yangzhu",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 17,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/17/",
+    "name": "China National Space Administration",
+    "abbrev": "CNSA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P367DT22H5M25S",
+   "eva_time": "PT13H24M",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 6,
+     "name": "China",
+     "alpha_2_code": "CN",
+     "alpha_3_code": "CHN",
+     "nationality_name": "Chinese",
+     "nationality_name_composed": "Sino"
+    }
+   ],
+   "last_flight": "2026-05-24T15:08:36Z",
+   "first_flight": "2023-05-30T01:31:10Z",
+   "flights_count": 2,
+   "landings_count": 1,
+   "spacewalks_count": 2
+  },
+  {
+   "id": 915,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/915/",
+   "name": "Sergey Teteryatnikov",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 63,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/63/",
+    "name": "Russian Federal Space Agency (ROSCOSMOS)",
+    "abbrev": "RFSA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P83DT23H23M27S",
+   "eva_time": "P0D",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 5,
+     "name": "Russia",
+     "alpha_2_code": "RU",
+     "alpha_3_code": "RUS",
+     "nationality_name": "Russian",
+     "nationality_name_composed": "Russo"
+    }
+   ],
+   "last_flight": "2026-10-01T15:10:06Z",
+   "first_flight": "2026-10-01T15:10:06Z",
+   "flights_count": 1,
+   "landings_count": 0,
+   "spacewalks_count": 0
+  },
+  {
+   "id": 924,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/924/",
+   "name": "Laika",
+   "status": {
+    "id": 11,
+    "name": "Deceased"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 66,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/66/",
+    "name": "Soviet Space Program",
+    "abbrev": "CCCP",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 6,
+    "name": "Non-Human"
+   },
+   "in_space": true,
+   "time_in_space": "P25253DT12H3M34S",
+   "eva_time": "P0D",
+   "date_of_death": "1957-11-03",
+   "nationality": [
+    {
+     "id": 5,
+     "name": "Russia",
+     "alpha_2_code": "RU",
+     "alpha_3_code": "RUS",
+     "nationality_name": "Russian",
+     "nationality_name_composed": "Russo"
+    }
+   ],
+   "last_flight": "1957-11-03T02:30:00Z",
+   "first_flight": "1957-11-03T02:30:00Z",
+   "flights_count": 1,
+   "landings_count": 0,
+   "spacewalks_count": 0
+  },
+  {
+   "id": 925,
+   "url": "https://ll.thespacedevs.com/2.3.0/astronauts/925/",
+   "name": "Wu Yi",
+   "status": {
+    "id": 1,
+    "name": "Active"
+   },
+   "agency": {
+    "response_mode": "list",
+    "id": 17,
+    "url": "https://ll.thespacedevs.com/2.3.0/agencies/17/",
+    "name": "China National Space Administration",
+    "abbrev": "CNSA",
+    "type": {
+     "id": 1,
+     "name": "Government"
+    }
+   },
+   "response_mode": "normal",
+   "type": {
+    "id": 2,
+    "name": "Government"
+   },
+   "in_space": true,
+   "time_in_space": "P29DT14H14M42S",
+   "eva_time": "P0D",
+   "date_of_death": null,
+   "nationality": [
+    {
+     "id": 6,
+     "name": "China",
+     "alpha_2_code": "CN",
+     "alpha_3_code": "CHN",
+     "nationality_name": "Chinese",
+     "nationality_name_composed": "Sino"
+    }
+   ],
+   "last_flight": "2026-11-25T00:18:52Z",
+   "first_flight": "2026-11-25T00:18:52Z",
+   "flights_count": 1,
+   "landings_count": 0,
+   "spacewalks_count": 0
+  }
+ ]
+}

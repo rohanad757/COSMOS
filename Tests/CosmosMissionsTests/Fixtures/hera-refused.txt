@@ -1,0 +1,5 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+No ephemeris for target "Hera (spacecraft)" after A.D. 2027-JAN-13 00:01:09.1843 TDB

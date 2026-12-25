@@ -120,9 +120,19 @@ public struct DeepSkyPosition: Equatable, Sendable {
 }
 
 extension AstronomyEngine {
+    /// A faint star, after its own motion. Its parallax is unknown.
+    public func position(of star: DeepStar, in catalogue: DeepStarCatalogue, at time: AstronomicalTime, from location: GeographicLocation?) throws -> DeepSkyPosition {
+        let place = catalogue.direction(of: star, yearsSinceJ2000: time.tdb.secondsSinceJ2000 / 31_557_600).equatorial
+        return try position(ofFixed: place, at: time, from: location)
+    }
+
     /// Treats the object as fixed. The nearest one in the catalogue, the Hyades, moves about 0.1″ a year.
     public func position(of object: DeepSkyObject, at time: AstronomicalTime, from location: GeographicLocation?) throws -> DeepSkyPosition {
-        let fixed = CatalogueStar(id: 0, rightAscension: object.rightAscension, declination: object.declination, properMotionRA: 0, properMotionDec: 0,
+        try position(ofFixed: EquatorialCoordinates(rightAscension: object.rightAscension, declination: object.declination), at: time, from: location)
+    }
+
+    private func position(ofFixed place: EquatorialCoordinates, at time: AstronomicalTime, from location: GeographicLocation?) throws -> DeepSkyPosition {
+        let fixed = CatalogueStar(id: 0, rightAscension: place.rightAscension, declination: place.declination, properMotionRA: 0, properMotionDec: 0,
                                   parallax: nil, parallaxError: nil, magnitude: 0, colourIndex: nil, spectralType: "", hasApproximatePosition: false)
         guard let position = try positions(of: [fixed], at: time, from: location).first else { throw EphemerisError.outsideCoverage }
         return DeepSkyPosition(astrometric: position.astrometric, apparent: position.apparent, horizontal: position.horizontal)

@@ -1,5 +1,64 @@
 # Progress
 
+## Live Universe rebuilt (2026-12-25)
+
+The user found the sky map too plain next to the paid Stellarium. The sky, the ground, the planets and all controls were rebuilt.
+
+| Change | How it was checked |
+|---|---|
+| Daylight, twilight, moonlight and night sky calculated from the scattering of light | Against the US Naval Observatory's formula, by day within 25 %, in twilight within 10 %; sky under a full Moon as measured; test pictures and the running app looked at |
+| Stars fade in and out with the sky's brightness | Test: the GPU hides the same stars as the calculation says the eye loses |
+| 2.4 million more stars in close views (Tycho-2) | 67 stars against Gaia: 0.16″ median, 90 % within 0.65″ |
+| Milky Way, real surfaces of planets and Moon, Saturn's rings, Earth's shadow on the Moon | Test pictures; Saturn seen in the running app. Shadow against the eclipse of 7 September 2025 |
+| Photographed ground: hilltop or desert, both in South Africa | Test: the hills hide what is behind them |
+| 85 constellation drawings | Test: held by their stars, not mirrored. Not seen in the running app |
+| Card for the selected object with rising, highest point, setting and a chart of the night | Against Naval Observatory times for two places and three dates, within a minute; seen in the running app |
+| Strip of the day and night, "Show Tonight", dock, red night light, hiding all controls | Laid out off screen at two sizes; strip, dock and "Show Tonight" seen in the running app |
+| Search steps back after a close view | Test |
+
+**A crash was found and fixed.** Going from Live Universe straight to Space Missions ended the app, because both sections added a search field to
+the toolbar. macOS had recorded five such crashes that day. The window now has one shared search field, and `WindowTests` opens
+every section after every other one in a real window. In the installed app, Live Universe to Space Missions and back was tried too, without a crash.
+
+All 333 tests pass. The app is 222 MB and still has three permissions: sandbox, location and outgoing connections. The running test copy had no
+network connections and used about 6 % of one CPU core in real time, with 430 to 530 MB of memory.
+
+### Not checked
+
+- Frames per second on screen. In tests a picture took the GPU 1 to 13 ms, with other tests running at the same time; 60 per second needs less than 16.7 ms.
+- Red light, drawings, hiding the controls, and dragging the time strip in the running app. They pass automated tests or were looked at off screen.
+
+## Phase 7: Space Missions and Events (started 2026-12-25)
+
+Space Missions is built and works with live data. Celestial Events is not started.
+
+### Done and checked
+
+| Item | How it was checked |
+|---|---|
+| Satellite orbits (SGP4 and SDP4, own Swift code) | All 666 computable results of the published test set (AIAA 2006-6753) within 0.0001 m |
+| Space Station against NASA | JPL Horizons: 0.2 km apart at the date of the orbit data, 2.1 km after 21 hours, 5.7 km after 47 hours. Passes over Greenwich agree |
+| 3D view of up to 16,975 satellites | Test: each satellite in front of Earth is drawn where the calculation puts it. The full list seen in the running app |
+| Follow a satellite, look out from it, its orbit, ground track and circle of visibility | Tests of the geometry; test pictures. Following and looking out seen in the running app |
+| Passes with sky chart | Tests of order, limits and directions of the chart; seen in the running app |
+| 16 spacecraft in the solar system with paths and milestones | Voyager 1 drawn at JPL's position to 1 km; all 16 seen in the running app |
+| Spacecraft milestones | Dates compared with the notes in JPL Horizons |
+| NASA's antennas: who is on the radio now | Seen in the running app. A status older than 10 minutes is not shown |
+| Launches and people in space | Tests with real answers; seen in the running app |
+| Downloads | Tests: waiting times, errors, refused hosts, switched off, old data kept. Only the four listed services; nothing before Space Missions is opened |
+| No internet | Test: stored data stay visible with their age and the reason |
+
+With all 16,975 satellites the app used 3 to 15 % of one CPU core in the background and 360 MB of memory. The frame rate on screen was not measured.
+All 311 tests pass. The app has three permissions now: sandbox, location and outgoing connections.
+
+### Not checked or not done
+
+- Search, dragging, scrolling and pinching in Space Missions were not tried by hand. The off switch and "Delete Downloaded Data" were tested automatically only.
+- Satellites have no brightness: the data does not contain it, so COSMOS does not guess.
+- Clouds are not considered in passes.
+- Spacecraft telemetry is limited to what NASA's antenna status shows: which spacecraft, which antenna, data rate.
+- MAVEN is left out, because NASA has had no contact with it since 6 December 2025.
+
 ## Phase 6: Deep Space (started 2026-12-25)
 
 36 telescope pictures from ESA/Hubble, ESO and NOIRLab are part of the sky map. Cosmic Science has four of its ten topics: black holes, gravitational lensing, neutron stars and pulsars.
@@ -224,8 +283,7 @@ The earlier slow readings fit App Nap, which was found to slow the 3D view in th
 
 ### Known limits
 
-- The sky is always drawn dark. Daylight, twilight and moonlight are described in text, not drawn.
-- The Moon and planets are plain shaded discs: no surface detail, no rings around Saturn. The rings are in the 3D view.
+- Clouds are not considered. The landscape is a photograph from elsewhere. Mercury and Venus have no surface maps, and other planets' moons are missing.
 - Galaxies, nebulae and clusters are outlines, not pictures. Telescope images are phase 6. Where the angle is unknown a circle is drawn.
 - 4,008 of them have no distance, 684 no magnitude, and 16 magnitudes are withheld because the catalogue contradicts itself.
 - 7,484 magnitudes are for blue light, and say so. Distances from redshift are rough estimates, and say so.

@@ -23,6 +23,9 @@ public final class AppCoordinator {
     private(set) var skyMap: SkyMapModel?
     private(set) var solarSystem: SolarSystemModel?
 
+    /// Nil if the planets or stars could not be opened.
+    private(set) var missions: MissionsModel?
+
     /// The open page of Cosmic Science, or nil for the list of topics.
     var scienceTopic: ScienceTopic?
 
@@ -77,12 +80,20 @@ public final class AppCoordinator {
         }
         location.apply(settings.location)
         if let astronomy, let stars {
-            skyMap = SkyMapModel(engine: astronomy, catalogue: stars, constellations: constellations, deepSky: deepSky, pictures: pictures,
-                                 place: location.place)
+            let extra = await SkyScenery.load(environment)
+            if let problem = extra.problem { notice = "Parts of the sky map are missing. \(problem)" }
+            let model = SkyMapModel(engine: astronomy, catalogue: stars, constellations: constellations, deepSky: deepSky, pictures: pictures,
+                                    scenery: extra.scenery, place: location.place)
+            skyMap = model
+            // Takes a moment, during which the map can already be used.
+            Task { model.atmosphere = await Self.atmosphere() }
             solarSystem = SolarSystemModel(engine: astronomy, catalogue: stars)
+            missions = MissionsModel(engine: astronomy, catalogue: stars, downloader: environment.makeDownloader())
         }
         isReady = true
     }
+
+    @concurrent private static func atmosphere() async -> SkyAtmosphere { .shared }
 
     /// Decoding the data files takes a moment, so it stays off the main thread.
     @concurrent private static func load<Value: Sendable>(_ read: @Sendable () throws -> Value) async throws -> Value {

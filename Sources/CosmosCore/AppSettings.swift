@@ -20,16 +20,24 @@ public struct AppSettings: Equatable, Sendable {
     public var lastSection: AppSection
     public var location: LocationPreference
     public var skyOptions: SkyOptions
+    public var landscape: Landscape
+    public var skyDarkness: SkyDarkness
     public var flightControls: FlightControls
+    /// Whether Space Missions may download orbits, launches and spacecraft paths.
+    public var usesInternet: Bool
 
     public init(appearance: Appearance = .dark, reopensLastSection: Bool = true, lastSection: AppSection = .overview,
-                location: LocationPreference = .unset, skyOptions: SkyOptions = .standard, flightControls: FlightControls = .standard) {
+                location: LocationPreference = .unset, skyOptions: SkyOptions = .standard, flightControls: FlightControls = .standard, usesInternet: Bool = true,
+                landscape: Landscape = .hilltop, skyDarkness: SkyDarkness = .countryside) {
         self.appearance = appearance
         self.reopensLastSection = reopensLastSection
         self.lastSection = lastSection
         self.location = location
         self.skyOptions = skyOptions
         self.flightControls = flightControls
+        self.usesInternet = usesInternet
+        self.landscape = landscape
+        self.skyDarkness = skyDarkness
     }
 }
 

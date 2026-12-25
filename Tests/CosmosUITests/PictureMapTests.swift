@@ -31,7 +31,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
     }
 
     private func renderer(for model: SkyMapModel) throws -> (SkyRenderer, SurfaceMapStore) {
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/Sky.metal"), encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.sky.text(in: resources.appending(path: "Shaders")))
         let store = SurfaceMapStore(context: context, smallWidth: 512) { resources.appending(path: "Pictures/\($0).jpg") }
         store.failed = { name, error in Issue.record("\(name): \(error)") }
         let stars = try catalogue.get().stars.map { SIMD4(StarColour.linearRGB(colourIndex: $0.colourIndex), Float($0.magnitude)) }

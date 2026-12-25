@@ -11,6 +11,8 @@ Cosmos (executable: @main only)
        │    └─ CERFA          ERFA 2.0.1, unmodified C source
        ├─ CosmosScience       Physics and text of Cosmic Science
        ├─ CosmosJourney       Flight, routes and travel times (on top of CosmosAstronomy)
+       ├─ CosmosOrbits        SGP4, ground stations, passes. Knows nothing of files or the network
+       ├─ CosmosMissions      Downloader, and readers for CelesTrak, Horizons, launches and antennas
        ├─ CosmosLocation      Core Location behind a protocol
        ├─ CosmosPersistence   SQLite, migrations, repositories
        ├─ CosmosRendering     Metal context and renderers
@@ -22,8 +24,6 @@ Added in later phases:
 
 | Module | Phase | Contains (names from the brief) |
 |---|---|---|
-| CosmosNetworking | 6 | DataProviderManager, built on `NetworkPolicy` |
-| CosmosTracking | 7 | SatelliteTrackingService |
 | CosmosObservatory, CosmosAssistant | 8 | ObservatoryRepository, AIService |
 
 Modules are created when they have real content, not before.
@@ -34,9 +34,9 @@ Modules are created when they have real content, not before.
 Package.swift
 Sources/<Module>/        one folder per module
 Tests/<Module>Tests/     tests mirror modules
-Resources/               Info.plist, entitlements, shaders, ephemeris, stars, constellations, deep-sky objects, telescope pictures, surface maps, Earth orientation,
+Resources/               Info.plist, entitlements, shaders, ephemeris, stars, constellations, deep-sky objects, telescope pictures, surface maps, landscapes, constellation drawings, Earth orientation,
                          licences
-Scripts/                 build-app.sh, test.sh, build-star-catalogue.py, build-constellations.py, build-deep-sky.py, measure-pictures.swift, prepare-pictures.py,
+Scripts/                 build-app.sh, test.sh, build-star-catalogue.py, build-constellations.py, build-deep-sky.py, build-deep-stars.py, prepare-sky-scenery.swift, measure-pictures.swift, prepare-pictures.py,
                          prepare-surface-maps.swift
 docs/                    this folder
 ```
@@ -55,6 +55,14 @@ docs/                    this folder
 
 `SkyMapModel` (time, camera, selection) → `SkySceneBuilder` (what is visible, labels) → `SkyScene` (plain values) → `SkyRenderer` (Metal).
 
+- **Two passes.** The first adds up light in physical proportions (air, stars, Milky Way, planets, ground). The second turns it into screen colours
+  for the eye's adaptation at that moment, then draws lines and names. So stars fade in as the sky darkens, without a special case.
+- **`SkyAtmosphere` calculates the air once** into a table (0.1 s, in the background); `SkyConditions` turns Sun and Moon into adaptation and the
+  faintest visible star. The GPU and the details panel use the same numbers, and a test compares them.
+- **Tycho-2 is a file in 732 cells**, mapped into memory. Only cells in a close view are read.
+- **`SkyPlanner` works out the night in the background:** `SkyTimes` finds rising, setting and twilight for the strip and the chart.
+- **One search field for the whole window** (`SectionSearch`). Two sections with a `searchable` of their own crash AppKit when one follows the other.
+- **Controls float over the sky** (`SkyDock`, `SkyTimeStrip`, `SkyObjectCard`) and are ordinary SwiftUI; the map does not know them.
 - **The GPU places the stars.** It gets their directions once per tenth of a simulated day and one rotation per picture,
   so 118,217 stars cost the CPU almost nothing. Planets, labels and clicks use the same mathematics on the CPU, and tests compare the two.
 - **Constellation lines are star numbers, not coordinates**, so they follow the stars as they move. Lines and borders are
@@ -128,6 +136,8 @@ pixel backwards with the same steps as `LightPath`, and tests compare the two. T
 | EphemerisService | `SPKKernel` |
 | StarCatalogueService | `StarCatalogue` |
 | DeepSpaceCatalogue | `DeepSkyCatalogue`, `ConstellationCatalogue`, `PictureCatalogue` |
+| DataProviderManager | `Downloader`, `NetworkPolicy`, `DownloadRepository` |
+| SatelliteTrackingService | `SGP4`, `SatelliteSwarm`, `TrackerModel`, `PassFinder` |
 | (not named) Earth rotation, time zones | `EarthOrientationTable`, `TimeZoneFinder` |
 | CoordinateEngine, AstronomyEngine | `AstronomyEngine` |
 | SolarSystemRenderer | `SolarSystemRenderer`, fed by `SolarSystemSceneBuilder` and `SolarSystemModel` |
@@ -138,13 +148,15 @@ pixel backwards with the same steps as `LightPath`, and tests compare the two. T
 ## Security model
 
 - App Sandbox and hardened runtime are on from the first build.
-- An entitlement is added only in the phase that uses it. There is no network entitlement yet, so the app
-  cannot open a network connection at all.
+- An entitlement is added only in the phase that uses it.
+- All network traffic goes through one `Downloader`. It asks only hosts on the list of data providers, only over HTTPS, without cookies,
+  only while Space Missions is open and the setting allows it, and never more often than a provider permits, even after a restart.
+  No request contains the location.
 - The approved list lives in `EntitlementPolicy`. The build script and the running app both compare against it.
 
 | Entitlement | Phase | Reason |
 |---|---|---|
 | `app-sandbox` | 1 | Isolation |
 | `personal-information.location` | 2 | Sky from the current location, with permission |
-| `network.client` | 6 | Outbound HTTPS to listed providers |
+| `network.client` | 7 | Outbound HTTPS to listed providers |
 | `files.user-selected.read-write` | 8 | Import photographs, export records the user picks |

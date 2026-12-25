@@ -6,18 +6,12 @@ import SwiftUI
 /// Shows the Metal picture and turns mouse, trackpad and keyboard input into model changes.
 struct SkyMapView: NSViewRepresentable {
     let model: SkyMapModel
-    let shaderSource: () throws -> String
-    let pictureFile: (String) throws -> URL
+    let files: AppEnvironment
 
     func makeNSView(context: Context) -> SkyMetalView {
         let view = SkyMetalView(model: model)
         do {
-            let metal = try MetalContext(shaderSource: shaderSource())
-            let stars = model.catalogue.stars.map { SIMD4(StarColour.linearRGB(colourIndex: $0.colourIndex), Float($0.magnitude)) }
-            let pictures = SurfaceMapStore(context: metal, smallWidth: 512, locate: pictureFile)
-            pictures.changed = { [weak model] in model?.requestDraw() }
-            pictures.failed = { [weak model] name, error in model?.problem = "The picture \(name) could not be opened. \(error)" }
-            view.start(try SkyRenderer(context: metal, stars: stars, pictures: pictures))
+            view.start(try SkyMapRenderer.make(model: model, files: files))
         } catch {
             // Not during the view update that is running now.
             Task { model.problem = "The sky map could not start. \(error)" }
@@ -30,11 +24,15 @@ struct SkyMapView: NSViewRepresentable {
     static func dismantleNSView(_ view: SkyMetalView, coordinator: ()) { view.stop() }
 }
 
-/// Drag to look around, scroll or pinch to zoom, click to select.
+/// Drag to look around, scroll or pinch to zoom, click to select, double-click to go there.
 final class SkyMetalView: OnDemandMetalView {
     private let model: SkyMapModel
     private var renderer: SkyRenderer?
     private var pressed: (start: CGPoint, last: CGPoint, moved: Bool)?
+    /// The last places of a drag, for its speed.
+    private var trail: [(point: CGPoint, time: TimeInterval)] = []
+    /// The last scene, and until when it is accurate. Between two scenes only the twinkling changes.
+    private var current: (scene: SkyScene, until: Date, size: CGSize)?
 
     init(model: SkyMapModel) {
         self.model = model
@@ -48,10 +46,16 @@ final class SkyMetalView: OnDemandMetalView {
             renderer.setDirections(directions.stars)
             renderer.setLines(figures: directions.figures, borders: directions.borders)
             renderer.setPictureGrids(directions.pictures)
+            renderer.setArtGrids(directions.artwork)
         }
         if !model.directions.stars.isEmpty { show(model.directions) }
         model.directionsChanged = { show($0) }
-        model.requestDraw = { [weak self] in self?.needsDisplay = true }
+        model.deepStarsChanged = { renderer.setDeepStars($1, cell: $0) }
+        for (cell, stars) in model.deepStars { renderer.setDeepStars(stars, cell: cell) }
+        model.requestDraw = { [weak self] in
+            self?.current = nil
+            self?.needsDisplay = true
+        }
         start(on: renderer.device)
     }
 
@@ -59,13 +63,36 @@ final class SkyMetalView: OnDemandMetalView {
         super.stop()
         model.requestDraw = {}
         model.directionsChanged = { _ in }
+        model.deepStarsChanged = { _, _ in }
+        model.landscapeChanged = { _ in }
+        model.atmosphereChanged = {}
     }
 
     override func makeCommandBuffer() -> (any MTLCommandBuffer)? { renderer?.makeCommandBuffer() }
     override func render(at now: Date, scale: Double, into pass: MTLRenderPassDescriptor, commands: any MTLCommandBuffer) throws {
-        renderer?.draw(try model.scene(size: bounds.size, now: now), size: bounds.size, scale: scale, into: pass, commands: commands)
+        let size = bounds.size
+        if var current, now < current.until, current.size == size {
+            current.scene.seconds = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1_000)
+            renderer?.draw(current.scene, size: size, scale: scale, into: pass, commands: commands)
+            return
+        }
+        let scene = try model.scene(size: size, now: now)
+        current = (scene, now.addingTimeInterval(model.timeUntilNextFrame(size: size)), size)
+        renderer?.draw(scene, size: size, scale: scale, into: pass, commands: commands)
     }
-    override var secondsUntilNextPicture: TimeInterval { model.timeUntilNextFrame(size: bounds.size) }
+
+    override var secondsUntilNextPicture: TimeInterval {
+        let wait = model.isMoving ? 0 : max(0, current?.until.timeIntervalSinceNow ?? 0)
+        return isTwinkling ? min(wait, 1.0 / 24) : wait
+    }
+
+    /// Only while somebody can see it, and not when macOS saves power or avoids movement.
+    private var isTwinkling: Bool {
+        guard let scene = current?.scene, scene.twinkling > 0, scene.air != nil, model.shown?.conditions?.starlight ?? 0 > 0.05 else { return false }
+        return NSApp.isActive && window?.occlusionState.contains(.visible) == true && !ProcessInfo.processInfo.isLowPowerModeEnabled
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
     override var showsFrameRate: Bool { model.options.contains(.frameRate) }
     override func show(frameReport: String) { model.frameReport = frameReport }
     override func renderingFailed(_ error: any Error) { model.problem = "The sky could not be drawn. \(error)" }
@@ -74,7 +101,9 @@ final class SkyMetalView: OnDemandMetalView {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        model.holdStill()
         pressed = (point(event), point(event), false)
+        trail = []
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -83,14 +112,21 @@ final class SkyMetalView: OnDemandMetalView {
         // A click may wobble by a few points without becoming a drag.
         if !pressed.moved, hypot(now.x - pressed.start.x, now.y - pressed.start.y) < 4 { return }
         model.drag(from: pressed.last, to: now, in: bounds.size)
+        trail = trail.suffix(4) + [(now, event.timestamp)]
         pressed.last = now
         pressed.moved = true
         self.pressed = pressed
     }
 
     override func mouseUp(with event: NSEvent) {
-        if let pressed, !pressed.moved { model.select(model.object(at: pressed.start)) }
-        pressed = nil
+        defer { pressed = nil }
+        guard let pressed else { return }
+        if !pressed.moved {
+            let object = model.object(at: pressed.start)
+            if event.clickCount == 2, let object { model.approach(object) } else if event.clickCount == 1 { model.select(object) }
+        } else if let first = trail.first, let last = trail.last, last.time - first.time > 0.005, event.timestamp - last.time < 0.06 {
+            model.release(velocity: CGVector(dx: (last.point.x - first.point.x) / (last.time - first.time), dy: (last.point.y - first.point.y) / (last.time - first.time)))
+        }
     }
 
     override func scrollWheel(with event: NSEvent) {
@@ -112,8 +148,8 @@ final class SkyMetalView: OnDemandMetalView {
         default: break
         }
         switch event.charactersIgnoringModifiers {
-        case "+", "=": model.zoom(by: 1.25)
-        case "-": model.zoom(by: 0.8)
+        case "+", "=": model.glide(by: 1.5)
+        case "-": model.glide(by: 1 / 1.5)
         case " ": model.setRate(model.clock.isPaused ? 1 : 0)
         case "\u{1B}": model.select(nil)
         default: super.keyDown(with: event)

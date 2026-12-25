@@ -11,5 +11,13 @@ public struct Migration: Sendable {
                 value TEXT NOT NULL
             ) STRICT;
             """),
+        Migration("""
+            CREATE TABLE download (
+                key        TEXT PRIMARY KEY NOT NULL,
+                body       BLOB,
+                fetched    REAL,
+                not_before REAL
+            ) STRICT;
+            """),
     ]
 }

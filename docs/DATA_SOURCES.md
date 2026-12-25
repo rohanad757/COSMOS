@@ -13,6 +13,9 @@ Checked 2026-12-24. "Verified" means read on the provider's own page or returned
 | Astronomy Engine | Events; cross-check | MIT | None | Verified |
 | Gaia DR3, DR4 | Faint stars | **CC BY-NC 3.0 IGO: non-commercial only**; credit ESA/Gaia/DPAC | Ship a subset; some of the brightest stars are missing | Verified |
 | Hipparcos (ESA), from NASA HEASARC | Stars | **CC BY-NC 3.0 IGO: non-commercial only**; credit ESA | Bundled (7.6 MB, modified; see Resources/Stars/SOURCE.md); commercial use needs a licence from ESA | Verified |
+| Tycho-2 (ESA), from NASA HEASARC | Fainter stars in close views | ESA states CC BY-NC 3.0 IGO for "the Hipparcos and Tycho Catalogues"; its Tycho-2 page repeats no terms, so the same are applied | Bundled (48.5 MB, modified; see Resources/Stars/SOURCE.md) | Verified, except for that gap |
+| Poly Haven | Ground and horizon of the sky map | CC0 | Bundled (22 MB, modified; see Resources/Landscapes/SOURCE.md) | Verified |
+| Stellarium constellation drawings, by Johan Meuris | Figures behind the constellations | Free Art License 1.3 (share-alike): name the author, the licence and where the originals are | Bundled (2 MB) as separate files; see Resources/Artwork/SOURCE.md | Verified |
 | HYG 4.2 | Alternative bright-star list | CC BY-SA 4.0 (share-alike), but built partly from Hipparcos | Keep as a separate data file | Secondary source |
 | Stellarium "Modern (IAU)" sky culture | Constellation lines, borders, names; star names | CC BY-SA 4.0 (share-alike); credit Stellarium's team | Bundled (73 KB, modified; see Resources/Constellations/SOURCE.md), kept as a separate data file | Verified |
 | IAU star names (WGSN) | Star names | The names are "free to use" and in the public domain; the texts about them are CC BY | Take the names only | Verified |
@@ -57,6 +60,8 @@ Checked 2026-12-24. "Verified" means read on the provider's own page or returned
 
 **Decision (2026-12-24):** Hipparcos, kept in its own file so that it can be replaced. Gaia has the same licence and
 misses some of the most visible stars, so it only makes sense later, for faint stars.
+
+**Addition (2026-12-25):** Tycho-2 for faint stars, instead of Gaia: one official file of a manageable size, with the same licence.
 
 ## Constellation data (2026-12-25)
 
@@ -227,6 +232,20 @@ checksums are in [Resources/Pictures/SOURCE.md](../Resources/Pictures/SOURCE.md)
 - Left out: the Rosette Nebula (the catalogued position lies on the edge of the frame, so its stated place needs checking), and the centres of
   Messier 13, 15, 74 and 106, the Bubble Nebula and NGC 2264, which show a small part, are large files, or are badly centred.
 - Pictures from ESA/Webb are also CC BY 4.0. They are infrared and show small fields, so they suit Cosmic Science better than the sky map.
+
+## Space Missions (2026-12-25, in use)
+
+| Service | Used for | Rules kept |
+|---|---|---|
+| [CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php) | Orbits of satellites, as CSV | Each list at most every 2 hours by its rules; COSMOS asks every 4 hours at most and stops for a while after an error |
+| [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | Paths of 16 spacecraft | One request at a time; kept for a week |
+| [NASA DSN Now](https://eyes.nasa.gov/apps/dsn-now/dsn.html) | Which antenna talks to which spacecraft | Made for NASA's own page, not promised to last. Read only while Deep Space is open |
+| [Launch Library 2](https://thespacedevs.com/llapi) | Launches and people in space | 15 requests an hour without an account; launches at most hourly |
+
+- Requests contain no location, no account and nothing about the user. The services see the internet address, as every website does.
+- The set used to test the orbit calculation is [AIAA 2006-6753](https://celestrak.org/publications/AIAA/2006-6753/) by Vallado, Crawford, Hujsak and Kelso.
+  It is not part of the app.
+- Milestones of the spacecraft were typed in and compared with the notes that Horizons gives with each spacecraft.
 
 ## Cosmic Science (2026-12-25)
 

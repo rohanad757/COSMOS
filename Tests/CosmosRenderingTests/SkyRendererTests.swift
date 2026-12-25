@@ -5,7 +5,7 @@ import simd
 import Testing
 
 private let skyShader = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    .appending(path: "Resources/Shaders/Sky.metal")
+    .appending(path: "Resources/Shaders")
 private let size = CGSize(width: 640, height: 400)
 
 private func angle(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { 2 * asin(simd_length(a - b) / 2) * 180 / .pi }
@@ -63,7 +63,7 @@ private func angle(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { 2 * asin(
 
 @MainActor @Suite struct SkyRendererTests {
     private func renderer(_ stars: [(SIMD3<Double>, magnitude: Float)]) throws -> SkyRenderer {
-        let context = try MetalContext(shaderSource: String(contentsOf: skyShader, encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.sky.text(in: skyShader))
         let renderer = try SkyRenderer(context: context, stars: stars.map { SIMD4(1, 1, 1, $0.magnitude) })
         renderer.setDirections(stars.map { SIMD3<Float>($0.0) })
         return renderer
@@ -109,7 +109,7 @@ private func angle(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { 2 * asin(
         renderer.setLines(figures: points.map { SIMD3<Float>(camera.direction(at: $0, in: size)) }, borders: [])
         var scene = scene(camera)
         let dark = try green(renderer, scene).values
-        scene.showsFigures = true
+        scene.figureOpacity = 1
         let image = try green(renderer, scene)
         func light(_ x: Double, _ y: Double) -> Double { image.values[Int(y * 2) * image.width + Int(x * 2)] - dark[Int(y * 2) * image.width + Int(x * 2)] }
         #expect(light(320, 200) > 40 && light(260, 150) > 40 && light(380, 250) > 40)
@@ -154,16 +154,20 @@ private func angle(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { 2 * asin(
 
     /// The lit side must face the light, and a new Moon must be dark.
     @Test func phasesFaceTheLight() throws {
-        let renderer = try renderer([(SIMD3(-1, 0, 0), magnitude: 0)])
-        func brightness(_ light: SIMD3<Float>, x: Int) throws -> Double {
+        let renderer = try renderer([(SIMD3(-1, 0, 0), magnitude: 9)])
+        // The camera looks along +x in its frame; the globe's own camera has x to the right, y up and z ahead.
+        func brightness(_ toSun: SIMD3<Double>, x: Int) throws -> Double {
             var scene = scene(SkyCamera(longitude: 0, latitude: 0, fieldOfView: 60))
-            scene.sprites = [.init(kind: .lit, centre: CGPoint(x: 320, y: 200), radius: 50, colour: SIMD3(1, 1, 1), light: light)]
+            let body = SolarSystemScene.Body(centre: SIMD3(0, 0, 400_000), radius: 1_737, polarRadius: 1_737, toFixed: matrix_identity_double3x3,
+                                             colour: SIMD3(1, 1, 1), toSun: toSun * 1.5e8, shadowCaster: nil, rings: [], surface: nil)
+            scene.globes = [.init(body: body, toView: matrix_identity_double3x3, centre: CGPoint(x: 320, y: 200), focal: 50 / tan(asin(1_737 / 400_000)),
+                                  tint: SIMD3(2, 2, 2), vertical: SIMD2(0, 1), flattening: 0)]
             return try green(renderer, scene).values[400 * 1_280 + x * 2]
         }
         #expect(try brightness(SIMD3(1, 0, 0), x: 350) > 150)
         #expect(try brightness(SIMD3(1, 0, 0), x: 290) < 60)
-        #expect(try brightness(SIMD3(0, 0, -1), x: 320) < 60)
-        #expect(try brightness(SIMD3(0, 0, 1), x: 320) > 200)
+        #expect(try brightness(SIMD3(0, 0, 1), x: 320) < 60)
+        #expect(try brightness(SIMD3(0, 0, -1), x: 320) > 180)
     }
 
     @Test func labelsDoNotOverlap() throws {

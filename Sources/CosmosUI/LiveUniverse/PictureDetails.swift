@@ -14,7 +14,8 @@ struct PictureDetails: View {
             Button { showsLarge = true } label: { PictureImage(label: picture.title, shape: picture.width / picture.height, file: file, pixels: 640) }
                 .buttonStyle(.plain)
                 .help("Show a larger view")
-            PictureText(picture: picture)
+            Text("Credit: \(picture.credit)").font(.caption).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            DisclosureGroup("About This Picture") { PictureText(picture: picture).padding(.top, 6) }.font(.callout)
         }
         .sheet(isPresented: $showsLarge) {
             VStack(alignment: .leading, spacing: 12) {

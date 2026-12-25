@@ -1,4 +1,5 @@
 import CosmosCore
+import CosmosMissions
 import CosmosPersistence
 import Foundation
 import Testing
@@ -103,7 +104,7 @@ private let sample = [Migration("CREATE TABLE item (name TEXT NOT NULL UNIQUE, p
         try await database.run("INSERT INTO setting VALUES ('skyOptions', '9')")
         let repository = SettingsRepository(database: database)
         var settings = try await repository.load()
-        #expect(settings.skyOptions == [.ground, .starNames, .constellationLines, .constellationNames, .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay])
+        #expect(settings.skyOptions == [.ground, .starNames, .constellationLines, .constellationNames, .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay, .atmosphere, .twinkling])
         settings.skyOptions = [.ground]
         try await repository.save(settings)
         #expect(try await repository.load().skyOptions == [.ground])
@@ -115,7 +116,7 @@ private let sample = [Migration("CREATE TABLE item (name TEXT NOT NULL UNIQUE, p
         try await database.run("INSERT INTO setting VALUES ('mapOptions', '1'), ('skyOptions', '15')")
         let repository = SettingsRepository(database: database)
         var settings = try await repository.load()
-        #expect(settings.skyOptions == [.ground, .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay])
+        #expect(settings.skyOptions == [.ground, .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay, .atmosphere, .twinkling])
         settings.skyOptions = [.ground]
         try await repository.save(settings)
         #expect(try await repository.load().skyOptions == [.ground])
@@ -134,5 +135,19 @@ private let sample = [Migration("CREATE TABLE item (name TEXT NOT NULL UNIQUE, p
         let database = try SQLiteDatabase(.temporary)
         try await database.run("INSERT INTO setting VALUES ('appearance', 'sepia'), ('lastSection', 'liveUniverse'), ('location', 'manual 95 0 0')")
         #expect(try await SettingsRepository(database: database).load() == AppSettings(lastSection: .liveUniverse))
+    }
+}
+
+struct DownloadRepositoryTests {
+    @Test func downloadsSurviveAndCanBeDeleted() async throws {
+        let repository = DownloadRepository(database: try SQLiteDatabase(.temporary))
+        #expect(try await repository.download(for: "a") == nil)
+        var record = DownloadRecord(key: "a", body: Data([1, 0, 2]), fetched: Date(timeIntervalSince1970: 1_798_200_000.25), notBefore: Date(timeIntervalSince1970: 1_798_300_000))
+        try await repository.save(record)
+        #expect(try await repository.download(for: "a") == record)
+        try await repository.removeAllDownloads()
+        record.body = nil
+        record.fetched = nil
+        #expect(try await repository.download(for: "a") == record)
     }
 }

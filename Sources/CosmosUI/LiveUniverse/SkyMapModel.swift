@@ -14,24 +14,11 @@ enum SkyObject: Hashable, Sendable {
     case constellation(Int)
     /// Position in the list of galaxies, nebulae and star clusters.
     case deepSky(Int)
+    /// Position in the file of faint stars.
+    case deepStar(Int)
 }
 
-/// Unit vectors on ICRS axes as seen from the observer, all for the same moment.
-struct SkyDirections: Sendable {
-    /// In the catalogue's order.
-    var stars: [SIMD3<Float>] = []
-    /// Every two are the ends of one short piece of line.
-    var figures: [SIMD3<Float>] = []
-    var borders: [SIMD3<Float>] = []
-    /// Where the name of each constellation goes.
-    var constellations: [SIMD3<Double>] = []
-    /// In the catalogue's order.
-    var deepSky: [SIMD3<Float>] = []
-    /// The corners of every picture's squares, as `SkyRenderer.setPictureGrids` wants them.
-    var pictures: [SIMD3<Float>] = []
-}
-
-/// The state of the sky map: what time it shows, where it looks and what is selected. Builds each picture.
+/// The state of the sky map: what time it shows, where it looks and what is selected.
 @MainActor @Observable
 final class SkyMapModel: TimeControlled {
     private(set) var clock = SimulationClock()
@@ -50,39 +37,57 @@ final class SkyMapModel: TimeControlled {
     let constellations: ConstellationCatalogue?
     let deepSky: DeepSkyCatalogue?
     let pictures: PictureCatalogue?
+    let scenery: SkyScenery
     /// The credits of the pictures that are large enough to look at.
     private(set) var pictureCredits: [String] = []
     @ObservationIgnored var options = SkyOptions.standard { didSet { requestDraw() } }
+    @ObservationIgnored var landscape = Landscape.hilltop { didSet { if landscape != oldValue { landscapeChanged(landscape); requestDraw() } } }
+    @ObservationIgnored var darkness = SkyDarkness.countryside { didSet { requestDraw() } }
+    /// Until it has been calculated, the sky is black at any time of day.
+    @ObservationIgnored var atmosphere: SkyAtmosphere? { didSet { atmosphereChanged(); requestDraw() } }
     @ObservationIgnored var place: GeographicLocation? { didSet { if place != oldValue { placeChanged(from: oldValue) } } }
     /// Asks the view for a new picture.
     @ObservationIgnored var requestDraw: () -> Void = {}
     /// Receives new directions for the renderer.
     @ObservationIgnored var directionsChanged: (SkyDirections) -> Void = { _ in }
+    /// Receives the faint stars of one cell, or nil when they are no longer needed.
+    @ObservationIgnored var deepStarsChanged: (Int, [SIMD4<Float>]?) -> Void = { _, _ in }
+    @ObservationIgnored var landscapeChanged: (Landscape) -> Void = { _ in }
+    @ObservationIgnored var atmosphereChanged: () -> Void = {}
 
-    @ObservationIgnored private let indexByNumber: [Int: Int]
-    @ObservationIgnored private let namedStars: [Int]
-    @ObservationIgnored private let namedDeepSky: [Int]
+    @ObservationIgnored let indexByNumber: [Int: Int]
+    @ObservationIgnored let namedStars: [Int]
+    @ObservationIgnored let namedDeepSky: [Int]
     /// Which picture shows a deep-sky object, and which object a picture is mainly of.
-    @ObservationIgnored private let pictureOfObject: [Int: Int]
-    @ObservationIgnored private let objectOfPicture: [Int: Int]
+    @ObservationIgnored let pictureOfObject: [Int: Int]
+    @ObservationIgnored let objectOfPicture: [Int: Int]
     /// Deep-sky objects with the magnitude that decides when they appear, the most prominent first.
     @ObservationIgnored private let deepSkyRanking: [(index: Int, prominence: Double)]
     @ObservationIgnored private(set) var directions = SkyDirections()
     @ObservationIgnored private var directionsFor: (date: Date, place: GeographicLocation?)?
     @ObservationIgnored private var refresh: Task<Void, Never>?
+    /// Two values for each star, as `SkyRenderer.setDeepStars` wants them, by cell.
+    @ObservationIgnored private(set) var deepStars: [Int: [SIMD4<Float>]] = [:]
+    @ObservationIgnored private var deepStarsYear = 0.0
+    @ObservationIgnored private var deepStarsLoading: Task<Void, Never>?
     @ObservationIgnored private var turn: (from: SIMD3<Double>, start: Date)?
+    /// Zooming that takes a moment: from and to a field of view.
+    @ObservationIgnored private var glide: (from: Double, to: Double, start: Date, duration: Double)?
+    /// The map keeps moving for a moment after a quick drag. Points per second.
+    @ObservationIgnored private var coast: (velocity: CGVector, last: Date)?
     /// The last picture, so that clicks refer to what was on screen.
-    @ObservationIgnored private var shown: (view: SkyView, snapshot: SkySnapshot, scene: SkyScene, size: CGSize)?
+    @ObservationIgnored private(set) var shown: (view: SkyView, snapshot: SkySnapshot, conditions: SkyConditions?, scene: SkyScene, size: CGSize)?
 
     private static let turnDuration = 0.8
 
     init(engine: AstronomyEngine, catalogue: StarCatalogue, constellations: ConstellationCatalogue?, deepSky: DeepSkyCatalogue?,
-         pictures: PictureCatalogue? = nil, place: GeographicLocation?) {
+         pictures: PictureCatalogue? = nil, scenery: SkyScenery = SkyScenery(), place: GeographicLocation?) {
         self.engine = engine
         self.catalogue = catalogue
         self.constellations = constellations
         self.deepSky = deepSky
         self.pictures = pictures
+        self.scenery = scenery
         var pictureOfObject: [Int: Int] = [:], objectOfPicture: [Int: Int] = [:]
         for (picture, details) in (pictures?.pictures ?? []).enumerated() {
             let objects = details.objects.compactMap { deepSky?.index(ofNumber: $0) }
@@ -121,12 +126,23 @@ final class SkyMapModel: TimeControlled {
 
     func drag(from start: CGPoint, to end: CGPoint, in size: CGSize) {
         isFollowing = false
+        coast = nil
         camera.drag(from: start, to: end, in: size)
         requestDraw()
     }
 
+    /// Lets the map run on after a drag.
+    func release(velocity: CGVector) {
+        guard hypot(velocity.dx, velocity.dy) > 60, !Self.reducesMotion else { return }
+        coast = (velocity, .now)
+        requestDraw()
+    }
+
+    func holdStill() { coast = nil }
+
     /// Zooms towards `point`, or the middle of the picture.
     func zoom(by factor: Double, around point: CGPoint? = nil, in size: CGSize = CGSize(width: 1, height: 1)) {
+        glide = nil
         if let point, !isFollowing {
             camera.zoom(by: factor, around: point, in: size)
         } else {
@@ -134,6 +150,18 @@ final class SkyMapModel: TimeControlled {
         }
         requestDraw()
     }
+
+    /// The same as a short movement, for buttons and keys.
+    func glide(by factor: Double) { glide(to: (glide?.to ?? camera.fieldOfView) / factor, duration: 0.35) }
+
+    private func glide(to fieldOfView: Double, duration: Double) {
+        guard !Self.reducesMotion else { return zoom(by: camera.fieldOfView / fieldOfView) }
+        let range = SkyCamera.fieldOfViewRange
+        glide = (camera.fieldOfView, min(range.upperBound, max(range.lowerBound, fieldOfView)), .now, duration)
+        requestDraw()
+    }
+
+    private static var reducesMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     func select(_ object: SkyObject?) {
         selection = object
@@ -145,70 +173,149 @@ final class SkyMapModel: TimeControlled {
     func follow(_ object: SkyObject) {
         selection = object
         isFollowing = true
-        turn = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : (camera.direction, .now)
+        coast = nil
+        turn = Self.reducesMotion ? nil : (camera.direction, .now)
         requestDraw()
     }
 
-    func stopFollowing() { isFollowing = false }
+    /// Turns to a search result. After a close view of something else it steps back, so that the object can be recognised.
+    func find(_ object: SkyObject) {
+        follow(object)
+        let least = max(4, closeUp(of: object))
+        if camera.fieldOfView < least { glide(to: least, duration: 1.2) }
+    }
 
-    // MARK: Search
+    /// Turns to the object and moves so close that it fills a good part of the picture.
+    func approach(_ object: SkyObject) {
+        follow(object)
+        glide(to: closeUp(of: object), duration: 1.6)
+    }
 
-    func name(of object: SkyObject) -> String {
+    /// Degrees from top to bottom that show the object well.
+    func closeUp(of object: SkyObject) -> Double {
         switch object {
-        case .body(let body): body.name
-        case .star(let index): catalogue.stars[index].displayName
-        case .constellation(let index): constellations?.constellations[index].name ?? ""
-        case .deepSky(let index): deepSky?.objects[index].displayName ?? ""
+        case .body(let body):
+            let size = shown?.snapshot.bodies.first { $0.body == body }?.angularDiameter ?? 0.5
+            return size * (body == .saturn ? 5 : 2.6)
+        case .star, .deepStar: return 3
+        case .constellation(let index): return min(80, max(20, (constellations?.constellations[index].area ?? 600).squareRoot() * 1.7))
+        case .deepSky(let index):
+            if let picture = picture(of: object) { return max(picture.width, picture.height) * 1.25 }
+            return min(30, max(0.15, (deepSky?.objects[index].majorAxis ?? 10) / 60 * 3))
         }
     }
 
-    /// Solar system bodies, constellations and named stars by any part of the name, other stars by Hipparcos number.
-    /// Constellations also by meaning ("Great Bear") and abbreviation ("UMa"). Galaxies, nebulae and clusters by name or by
-    /// catalogue number, such as "M31" or "NGC 224".
-    func search(_ text: String) -> [SkyObject] {
-        let text = text.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return [] }
-        let bodies = SolarSystemBody.seenFromEarth.filter { $0.name.localizedStandardContains(text) }.map(SkyObject.body)
-        let groups = (constellations?.constellations ?? []).enumerated().filter { _, constellation in
-            constellation.name.localizedStandardContains(text) || constellation.id.lowercased() == text.lowercased()
-                || constellation.meaning?.localizedStandardContains(text) == true
-        }.map { SkyObject.constellation($0.offset) }
-        let stars = namedStars.filter { catalogue.stars[$0].name?.localizedStandardContains(text) == true }.map(SkyObject.star)
-        let deep = namedDeepSky.filter { index in
-            deepSky?.objects[index].names.contains { $0.localizedStandardContains(text) } == true
-        }.map(SkyObject.deepSky)
-        if let index = deepSky?.index(ofNumber: text) { return [.deepSky(index)] }
-        let digits = text.uppercased().hasPrefix("HIP") ? text.dropFirst(3).trimmingCharacters(in: .whitespaces) : text
-        let numbered = Int(digits).flatMap { indexByNumber[$0] }.map { [SkyObject.star($0)] } ?? []
-        // Names starting with the text come first.
-        let named = bodies + groups + stars + deep, first = named.filter { name(of: $0).range(of: text, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil }
-        return first + named.filter { !first.contains($0) } + numbered.filter { !stars.contains($0) }
-    }
+    func stopFollowing() { isFollowing = false }
 
     // MARK: Drawing
 
     /// Builds the picture for this moment. Also moves the camera while it follows something.
     func scene(size: CGSize, now: Date = .now) throws -> SkyScene {
-        let date = clock.date(at: now)
-        let snapshot = try engine.snapshot(at: engine.time(at: date), from: place)
+        let date = clock.date(at: now), time = engine.time(at: date)
+        let snapshot = try engine.snapshot(at: time, from: place)
         refreshDirections(for: date)
+        moveCamera(now: now, size: size)
         if isFollowing, let selection, let target = direction(of: selection, in: snapshot) {
             look(at: SkyView(snapshot.frame).seen(target), now: now)
         }
-        let view = SkyView(snapshot.frame)
-        let scene = SkySceneBuilder(model: self, view: view, snapshot: snapshot, size: size).scene()
-        shown = (view, snapshot, scene, size)
-        let credits = scene.pictures.filter { $0.length > 150 && $0.opacity > 0 }.compactMap { pictures?.pictures[$0.grid].credit }
+        let view = SkyView(snapshot.frame), conditions = try conditions(for: snapshot, at: time)
+        let scene = try SkySceneBuilder(model: self, view: view, snapshot: snapshot, time: time, conditions: options.contains(.atmosphere) ? conditions : nil, size: size).scene(now: now)
+        shown = (view, snapshot, options.contains(.atmosphere) ? conditions : nil, scene, size)
+        let credits = scene.pictures.filter { $0.length > 150 && $0.opacity > 0.2 }.compactMap { pictures?.pictures[$0.grid].credit }
         // Only when it changes, because every change lays out the window again.
         if credits != pictureCredits { pictureCredits = credits }
         return scene
     }
 
-    /// How long this picture stays accurate to half a pixel, in seconds.
+    /// The light of the sky, or nil without a location or while the table of skies is being calculated.
+    func conditions(for snapshot: SkySnapshot, at time: AstronomicalTime) throws -> SkyConditions? {
+        guard let atmosphere, let moon = snapshot.bodies.first(where: { $0.body == .moon }) else { return nil }
+        let share = engine.sunlightOnMoon(moon, fromMoonToEarth: try engine.appearance(of: moon, at: time).fromMoonToEarth)
+        return SkyConditions(snapshot, atmosphere: atmosphere, darkness: darkness, sunlightOnMoon: share)
+    }
+
+    /// Whether the camera moves by itself, so that every frame needs a new picture.
+    var isMoving: Bool { (isFollowing && turn != nil) || glide != nil || coast != nil }
+
+    /// How long this picture stays accurate to half a pixel, in seconds. Twinkling is not counted.
     func timeUntilNextFrame(size: CGSize) -> Double {
-        if isFollowing, turn != nil { return 0 }
+        if isMoving { return 0 }
         let radiansPerSecond = abs(clock.rate) * 2 * .pi / 86_164
         return min(1, 0.25 / max(1e-9, radiansPerSecond * camera.focalLength(in: size)))
+    }
+
+    private func moveCamera(now: Date, size: CGSize) {
+        if let glide {
+            let progress = min(1, now.timeIntervalSince(glide.start) / glide.duration), t = progress * progress * (3 - 2 * progress)
+            camera.setFieldOfView(exp(log(glide.from) + (log(glide.to) - log(glide.from)) * t))
+            if progress >= 1 { self.glide = nil }
+        }
+        if let coast {
+            let seconds = min(0.1, max(0, now.timeIntervalSince(coast.last))), middle = CGPoint(x: size.width / 2, y: size.height / 2)
+            camera.drag(from: middle, to: CGPoint(x: middle.x + coast.velocity.dx * seconds, y: middle.y + coast.velocity.dy * seconds), in: size)
+            let slower = CGVector(dx: coast.velocity.dx * exp(-4 * seconds), dy: coast.velocity.dy * exp(-4 * seconds))
+            self.coast = hypot(slower.dx, slower.dy) < 8 ? nil : (slower, now)
+        }
+    }
+
+    // MARK: Data for the renderer
+
+    /// Stars move slowly on ICRS axes, so their directions are recalculated in the background, a tenth of a day apart.
+    private func refreshDirections(for date: Date) {
+        if let done = directionsFor, done.place == place, abs(done.date.timeIntervalSince(date)) < 8_640 { return }
+        guard refresh == nil else { return }
+        refresh = Task { [engine, catalogue, constellations, deepSky, pictures, scenery, place] in
+            let result = await SkyDirections.calculate(engine, catalogue, constellations, deepSky, pictures, scenery.artwork, date, place)
+            refresh = nil
+            switch result {
+            case .success(let values):
+                directions = values
+                directionsFor = (date, place)
+                directionsChanged(values)
+            case .failure(let error):
+                problem = "Star positions could not be calculated. \(error)"
+            }
+            requestDraw()
+        }
+    }
+
+    /// Loads the faint stars of the cells in view and forgets those far away. Returns what is ready.
+    func deepStarCells(around direction: SIMD3<Double>, radius: Double, at time: AstronomicalTime) -> [Int] {
+        guard let catalogue = scenery.deepStars else { return [] }
+        let wanted = catalogue.cells(around: direction, radius: radius), year = (time.tdb.julianDate - 2_451_545) / 365.25
+        if abs(year - deepStarsYear) > 0.5 { // their own motion has become visible
+            for cell in deepStars.keys { deepStarsChanged(cell, nil) }
+            (deepStars, deepStarsYear) = ([:], year)
+        }
+        if deepStars.count > 160 {
+            for cell in Set(deepStars.keys).subtracting(wanted) { deepStars[cell] = nil; deepStarsChanged(cell, nil) }
+        }
+        let missing = wanted.filter { deepStars[$0] == nil }
+        if deepStarsLoading == nil, !missing.isEmpty {
+            deepStarsLoading = Task {
+                for cell in missing {
+                    let values = await Self.deepStars(of: catalogue, cell: cell, years: year)
+                    guard abs(year - deepStarsYear) <= 0.5 else { break }
+                    deepStars[cell] = values
+                    deepStarsChanged(cell, values)
+                }
+                deepStarsLoading = nil
+                requestDraw()
+            }
+        }
+        return wanted.filter { deepStars[$0] != nil }
+    }
+
+    @concurrent private static func deepStars(of catalogue: DeepStarCatalogue, cell: Int, years: Double) async -> [SIMD4<Float>] {
+        catalogue.stars(inCell: cell, yearsSinceJ2000: years).flatMap { star in
+            [SIMD4(star.direction, star.magnitude), SIMD4(StarColour.linearRGB(colourIndex: star.colourIndex.isNaN ? nil : Double(star.colourIndex)), 0)]
+        }
+    }
+
+    /// Waits for everything that is being calculated in the background. For tests.
+    func finishRefreshing() async {
+        await refresh?.value
+        await deepStarsLoading?.value
     }
 
     private func look(at target: SIMD3<Double>, now: Date) {
@@ -223,79 +330,6 @@ final class SkyMapModel: TimeControlled {
         camera.look(at: (turn.from * sin((1 - t) * angle) + target * sin(t * angle)) / sin(angle))
     }
 
-    /// Stars move slowly on ICRS axes, so their directions are recalculated in the background, a tenth of a day apart.
-    private func refreshDirections(for date: Date) {
-        if let done = directionsFor, done.place == place, abs(done.date.timeIntervalSince(date)) < 8_640 { return }
-        guard refresh == nil else { return }
-        refresh = Task { [engine, catalogue, constellations, deepSky, pictures, place] in
-            let result = await Self.directions(engine, catalogue, constellations, deepSky, pictures, date, place)
-            refresh = nil
-            switch result {
-            case .success(let values):
-                directions = values
-                directionsFor = (date, place)
-                directionsChanged(values)
-            case .failure(let error):
-                problem = "Star positions could not be calculated. \(error)"
-            }
-            requestDraw()
-        }
-    }
-
-    @concurrent private static func directions(_ engine: AstronomyEngine, _ catalogue: StarCatalogue, _ constellations: ConstellationCatalogue?,
-                                               _ deepSky: DeepSkyCatalogue?, _ pictures: PictureCatalogue?, _ date: Date,
-                                               _ place: GeographicLocation?) async -> Result<SkyDirections, any Error> {
-        Result {
-            let time = engine.time(at: date)
-            var result = SkyDirections(stars: try engine.directions(of: catalogue.stars, at: time, from: place))
-            if let deepSky { result.deepSky = try engine.directions(of: deepSky.objects.map(\.direction), at: time, from: place) }
-            if let pictures { result.pictures = try engine.directions(of: pictures.pictures.flatMap(Self.corners), at: time, from: place) }
-            guard let constellations else { return result }
-            result.borders = try engine.directions(of: constellations.borders, at: time, from: place)
-            let needed = Set(constellations.constellations.flatMap { $0.figure.flatMap { [$0.x, $0.y] } })
-            let starAt = Dictionary(uniqueKeysWithValues: catalogue.stars.enumerated().filter { needed.contains($1.id) }.map { ($1.id, SIMD3<Double>(result.stars[$0])) })
-            for constellation in constellations.constellations {
-                for pair in constellation.figure {
-                    if let from = starAt[pair.x], let to = starAt[pair.y] { result.figures += Self.pieces(from, to) }
-                }
-                let stars = Set(constellation.figure.flatMap { [$0.x, $0.y] }).sorted().compactMap { starAt[$0] }
-                result.constellations.append(Self.labelPlace(for: constellation, among: stars, in: constellations))
-            }
-            return result
-        }
-    }
-
-    /// Row by row from the top left.
-    nonisolated static func corners(of picture: TelescopePicture) -> [SIMD3<Double>] {
-        let side = SkyScene.pictureSquares
-        return (0...side).flatMap { row in
-            (0...side).map { picture.direction(u: Double($0) / Double(side) * 2 - 1, v: Double(row) / Double(side) * 2 - 1) }
-        }
-    }
-
-    /// Follows the shortest path across the sky in steps of at most 2°.
-    nonisolated static func pieces(_ from: SIMD3<Double>, _ to: SIMD3<Double>) -> [SIMD3<Float>] {
-        let angle = 2 * asin(min(1, simd_length(from - to) / 2))
-        let count = max(1, Int((angle * 90 / .pi).rounded(.up)))
-        guard count > 1 else { return [SIMD3<Float>(from), SIMD3<Float>(to)] }
-        let points = (0...count).map { step -> SIMD3<Float> in
-            let t = Double(step) / Double(count)
-            return SIMD3<Float>((from * sin((1 - t) * angle) + to * sin(t * angle)) / sin(angle))
-        }
-        return zip(points, points.dropFirst()).flatMap { [$0, $1] }
-    }
-
-    /// The middle of the figure, or its star nearest to there if the middle lies in a neighbour. Serpens is in two parts.
-    nonisolated private static func labelPlace(for constellation: Constellation, among stars: [SIMD3<Double>], in all: ConstellationCatalogue) -> SIMD3<Double> {
-        let middle = simd_normalize(stars.reduce(.zero, +))
-        func isInside(_ direction: SIMD3<Double>) -> Bool { all.constellation(at: direction).id == constellation.id }
-        if isInside(middle) { return middle }
-        return stars.filter(isInside).max { simd_dot($0, middle) < simd_dot($1, middle) } ?? middle
-    }
-
-    /// Waits for star directions being calculated. For tests.
-    func finishRefreshing() async { await refresh?.value }
-
     /// On ICRS axes.
     func direction(of object: SkyObject, in snapshot: SkySnapshot) -> SIMD3<Double>? {
         switch object {
@@ -303,90 +337,10 @@ final class SkyMapModel: TimeControlled {
         case .star(let index): index < directions.stars.count ? SIMD3<Double>(directions.stars[index]) : nil
         case .constellation(let index): index < directions.constellations.count ? directions.constellations[index] : nil
         case .deepSky(let index): index < directions.deepSky.count ? SIMD3<Double>(directions.deepSky[index]) : nil
+        case .deepStar(let index):
+            scenery.deepStars.map { simd_normalize($0.direction(of: $0.star(index), yearsSinceJ2000: deepStarsYear) + snapshot.observerVelocity) }
         }
     }
-
-    /// The object drawn nearest to `point`, preferring bright ones. Nil if nothing is close.
-    func object(at point: CGPoint) -> SkyObject? {
-        guard let shown else { return nil }
-        let camera = shown.scene.camera
-        func distance(_ direction: SIMD3<Double>) -> Double? {
-            let seen = shown.view.seen(direction)
-            if shown.scene.showsGround, seen.z < 0 { return nil }
-            return camera.project(seen, in: shown.size).map { hypot($0.x - point.x, $0.y - point.y) }
-        }
-        var best: (object: SkyObject, score: Double)?
-        func consider(_ object: SkyObject, _ direction: SIMD3<Double>, magnitude: Double, reach: Double) {
-            guard let distance = distance(direction), distance < reach else { return }
-            let score = distance + max(-2, magnitude)
-            if score < best?.score ?? .infinity { best = (object, score) }
-        }
-        for body in shown.snapshot.bodies {
-            let radius = body.angularDiameter / 2 * .pi / 180 * camera.focalLength(in: shown.size)
-            consider(.body(body.body), body.direction, magnitude: radius > 12 ? -2 : body.magnitude ?? 0, reach: max(12, radius))
-        }
-        for index in visibleStars(view: shown.view, camera: camera, size: shown.size, faintest: shown.scene.faintestMagnitude) {
-            consider(.star(index), SIMD3<Double>(directions.stars[index]), magnitude: catalogue.stars[index].magnitude, reach: 12)
-        }
-        if options.contains(.deepSky) {
-            for index in visibleDeepSky(view: shown.view, camera: camera, size: shown.size) {
-                guard let object = deepSky?.objects[index] else { continue }
-                let direction = SIMD3<Double>(directions.deepSky[index])
-                consider(.deepSky(index), direction, magnitude: object.prominence, reach: 12)
-                // Anywhere inside a large object counts too, unless something else is near the pointer.
-                let radius = (object.minorAxis ?? object.majorAxis ?? 0) / 120 * .pi / 180 * camera.focalLength(in: shown.size)
-                if let distance = distance(direction), distance < radius, 100 + radius < best?.score ?? .infinity { best = (.deepSky(index), 100 + radius) }
-            }
-        }
-        if best == nil, let picture = picture(at: point) { return objectOfPicture[picture].map(SkyObject.deepSky) }
-        return best?.object
-    }
-
-    // MARK: Telescope pictures
-
-    /// The picture that shows an object, if there is one.
-    func picture(of object: SkyObject) -> TelescopePicture? {
-        guard case .deepSky(let index) = object else { return nil }
-        return pictureOfObject[index].flatMap { pictures?.pictures[$0] }
-    }
-
-    /// The closest view among the pictures drawn at `point`.
-    private func picture(at point: CGPoint) -> Int? {
-        guard let shown else { return nil }
-        return shown.scene.pictures.last { $0.opacity > 0.5 && edge(ofPicture: $0.grid, view: shown.view, camera: shown.scene.camera, size: shown.size)?.contains(point) == true }?.grid
-    }
-
-    /// The outline on screen, or nil if part of it is behind the viewer.
-    func edge(ofPicture index: Int, view: SkyView, camera: SkyCamera, size: CGSize) -> CGPath? {
-        let side = SkyScene.pictureSquares, row = side + 1, first = index * row * row
-        guard first + row * row <= directions.pictures.count else { return nil }
-        let around = (0..<side).map { $0 } + (0..<side).map { $0 * row + side } + (0..<side).map { side * row + side - $0 } + (0..<side).map { (side - $0) * row }
-        let points = around.compactMap { camera.project(view.seen(SIMD3<Double>(directions.pictures[first + $0])), in: size) }
-        guard points.count == around.count else { return nil }
-        let path = CGMutablePath()
-        path.addLines(between: points)
-        path.closeSubpath()
-        return path
-    }
-
-    /// Pictures large enough to be worth drawing. They fade in while zooming.
-    func visiblePictures(view: SkyView, camera: SkyCamera, size: CGSize) -> [SkyScene.Picture] {
-        guard options.contains(.telescopePictures), let pictures, !directions.pictures.isEmpty else { return [] }
-        let row = SkyScene.pictureSquares + 1, middle = view.fromICRS.transpose * camera.direction, corner = camera.cornerAngle(in: size)
-        return pictures.pictures.enumerated().compactMap { index, picture in
-            let centre = SIMD3<Double>(directions.pictures[index * row * row + row * row / 2]), long = max(picture.width, picture.height)
-            let away = acos(min(1, max(-1, simd_dot(centre, middle))))
-            guard away < corner + (long * 0.75 + 0.6) * .pi / 180 else { return nil }
-            // Stereographic projection enlarges towards the edges.
-            let length = long * .pi / 180 * camera.focalLength(in: size) * 2 / (1 + cos(min(away, 2)))
-            let t = min(1, max(0, (length - 24) / 40)), opacity = Float(t * t * (3 - 2 * t))
-            return opacity > 0 ? .init(name: picture.id, grid: index, length: length, opacity: opacity) : nil
-        }
-    }
-
-    /// The picture that is mainly of this object, or shows it as well.
-    func pictureIndex(of object: Int) -> Int? { pictureOfObject[object] }
-    func isMainObject(_ object: Int, ofPicture picture: Int) -> Bool { objectOfPicture[picture] == object }
 
     /// How prominent a galaxy, nebula or cluster must be to appear: famous ones in wide views, faint ones close up.
     nonisolated static func deepSkyLimit(fieldOfView: Double) -> Double { max(4.5, 5.5 + 5 * log10(60 / fieldOfView)) }

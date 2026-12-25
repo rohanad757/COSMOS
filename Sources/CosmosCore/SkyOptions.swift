@@ -23,12 +23,20 @@ public struct SkyOptions: OptionSet, Sendable, Hashable {
     /// Stars fainter than an eye can see, in the 3D solar system.
     public static let longExposure = SkyOptions(rawValue: 1 << 14)
 
-    /// The glow of the Milky Way in the 3D solar system.
+    /// The glow of the Milky Way.
     public static let milkyWay = SkyOptions(rawValue: 1 << 15)
 
+    /// Daylight, twilight and moonlight in the air.
+    public static let atmosphere = SkyOptions(rawValue: 1 << 16)
+    /// Drawings of all constellations. That of a selected one shows without it.
+    public static let artwork = SkyOptions(rawValue: 1 << 17)
+    public static let twinkling = SkyOptions(rawValue: 1 << 18)
+    /// Everything in red, to keep eyes adapted to the dark.
+    public static let redLight = SkyOptions(rawValue: 1 << 19)
+
     /// Every option this version has. Saved with the settings, so that a later version can tell "switched off" from "did not exist".
-    public static let all = SkyOptions(rawValue: (1 << 16) - 1)
+    public static let all = SkyOptions(rawValue: (1 << 20) - 1)
 
     public static let standard: SkyOptions = [.ground, .cardinalPoints, .planetLabels, .starNames, .constellationLines, .constellationNames,
-                                            .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay]
+                                            .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay, .atmosphere, .twinkling]
 }

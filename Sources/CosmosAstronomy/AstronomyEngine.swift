@@ -34,7 +34,11 @@ public struct AstronomyEngine: Sendable {
     /// The solar system and the sky's rotation at one instant. Fast enough to call for every frame of an animation.
     public func snapshot(at time: AstronomicalTime, from location: GeographicLocation?) throws -> SkySnapshot {
         let observer = try Observer(kernel: kernel, time: time, location: location)
-        return SkySnapshot(frame: observer.frame, bodies: try SolarSystemBody.seenFromEarth.map { try position(of: $0, from: observer) })
+        return SkySnapshot(frame: observer.frame, bodies: try SolarSystemBody.seenFromEarth.map { try position(of: $0, from: observer) }, observerVelocity: observer.velocity)
+    }
+
+    func snapshotFrame(at time: AstronomicalTime, from location: GeographicLocation?) throws -> SkyFrame {
+        try Observer(kernel: kernel, time: time, location: location).frame
     }
 
     /// Unit vectors on ICRS axes, with proper motion, parallax, light deflection and aberration, for use with `SkyFrame`.
@@ -152,6 +156,9 @@ private struct Observer {
         eraLd(1, &p, &q, &e, context.em, 1e-6 / max(context.em * context.em, 1), &result)
         return SIMD3(result)
     }
+
+    /// In units of the speed of light, relative to the solar system.
+    var velocity: SIMD3<Double> { SIMD3(context.v.0, context.v.1, context.v.2) }
 
     func aberrate(_ direction: SIMD3<Double>) -> SIMD3<Double> {
         var natural = direction.array, velocity = [context.v.0, context.v.1, context.v.2], result = [0.0, 0, 0]

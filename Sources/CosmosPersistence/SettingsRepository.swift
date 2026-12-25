@@ -2,7 +2,7 @@ import CosmosCore
 import Foundation
 
 public struct SettingsRepository: SettingsStore {
-    private enum Key: String { case appearance, reopensLastSection, lastSection, location, mapOptions, knownOptions, skyOptions, flightControls }
+    private enum Key: String { case appearance, reopensLastSection, lastSection, location, mapOptions, knownOptions, skyOptions, flightControls, usesInternet, landscape, skyDarkness }
 
     private let database: SQLiteDatabase
 
@@ -29,7 +29,10 @@ public struct SettingsRepository: SettingsStore {
             lastSection: stored[Key.lastSection.rawValue].flatMap(AppSection.init) ?? defaults.lastSection,
             location: stored[Key.location.rawValue].flatMap(LocationPreference.init(storedText:)) ?? defaults.location,
             skyOptions: saved?.union(defaults.skyOptions.subtracting(known)) ?? defaults.skyOptions,
-            flightControls: stored[Key.flightControls.rawValue].flatMap(FlightControls.init(storedText:)) ?? defaults.flightControls
+            flightControls: stored[Key.flightControls.rawValue].flatMap(FlightControls.init(storedText:)) ?? defaults.flightControls,
+            usesInternet: stored[Key.usesInternet.rawValue].flatMap(Bool.init) ?? defaults.usesInternet,
+            landscape: stored[Key.landscape.rawValue].flatMap(Landscape.init) ?? defaults.landscape,
+            skyDarkness: stored[Key.skyDarkness.rawValue].flatMap(SkyDarkness.init) ?? defaults.skyDarkness
         )
     }
 
@@ -42,6 +45,9 @@ public struct SettingsRepository: SettingsStore {
             (.mapOptions, String(settings.skyOptions.rawValue)),
             (.knownOptions, String(SkyOptions.all.rawValue)),
             (.flightControls, settings.flightControls.storedText),
+            (.usesInternet, String(settings.usesInternet)),
+            (.landscape, settings.landscape.rawValue),
+            (.skyDarkness, settings.skyDarkness.rawValue),
         ]
         try await database.runAtomically(values.map { key, value in
             ("INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",

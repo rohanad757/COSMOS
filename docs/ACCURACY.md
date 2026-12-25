@@ -62,6 +62,17 @@ Limits specific to stars:
 - 73 spectral types are marked "comp" and may describe a companion, so the app shows them as uncertain. A few others
   disagree with the star's colour without being marked, for example Almach ("B8V") and Izar ("A0").
 
+### Fainter stars (Tycho-2)
+
+Close views add 2.4 million stars that Hipparcos does not have. Compared with Gaia DR3 for 2016:
+
+| | Median | 90 % within |
+|---|---|---|
+| 67 stars that are in both | 0.16″ | 0.65″ |
+
+They have no distance. Their brightness is converted from Tycho's own colour bands. 109,445 of them have no motion, so they
+drift out of place over decades. The catalogue is nearly complete to about magnitude 11; fainter stars are missing.
+
 ## Brightness, size and phase
 
 Compared with 80 geocentric Horizons values for the Sun, Moon, planets and Pluto. Magnitudes follow Mallama and Hilton (2018).
@@ -122,6 +133,30 @@ them with Gaia DR3 (Hipparcos for the Magellanic Clouds). Every sixth star is ke
 - Star directions are recalculated when the time shown changes by a tenth of a day; the Earth's rotation is applied to
   every picture. At one week per second the recalculation lags behind, and by then stars may be shown up to about 0.4″
   per day of lag from their place, which is not visible.
+
+### Rising, setting and twilight
+
+Compared with the times published by the US Naval Observatory for Greenwich and Sydney:
+
+| | Difference |
+|---|---|
+| Rising, setting, noon, twilight | At most 60 seconds; the published times are rounded to the minute |
+| Moon highest | Within 10 minutes: COSMOS gives its greatest altitude, the Observatory its passage of the meridian |
+
+They are for a level horizon and a standard atmosphere. Hills, and air that bends light differently, change them by minutes.
+
+### Light of the sky
+
+| What | Status |
+|---|---|
+| Daylight and twilight | Calculated: sunlight scattered by air, ozone and thin haze, more than once, seen from sea level. By day, Sun and sky together light the ground within 25 % of the US Naval Observatory's formula, which rests on measurements. After sunset the method loses light, so it is scaled to that formula (within 10 %) |
+| Faintest star you can see | From the calculated brightness of the sky at that spot and the loss in the air, with Hecht's formula in Schaefer's version (1993): magnitude 6.2 to 6.8 overhead on a dark night, about 4 in a city |
+| Moonlight | The same calculation with the Moon's brightness for its phase. A high full Moon gives a sky of 17.8 to 19.3 magnitudes per square arcsecond; measured skies have about 18 to 19 |
+| Planets and the Moon | Real maps, true size, phase, tilt and rotation. Earth's shadow is drawn during lunar eclipses |
+| Milky Way | Measured, but shown 2.4 times brighter than real so that a screen can show it |
+| Colours at night, strength of the blue by day, brightness on screen, glare of stars, light on the dark side of the Moon | Chosen to look like the eye's impression. Not measurements |
+| Landscape | A photograph from South Africa, lit by the calculated sky. Its hills hide what is behind them on the map only |
+| Clouds, light pollution at your place, volcanic dust | Not considered. Light pollution can be set by hand |
 
 ## 3D solar system
 
@@ -211,6 +246,26 @@ This rules out mirrored or shifted maps, but not errors of a degree or two.
 - **Motion of distant places** is a straight line at constant speed, which is ample for the years COSMOS covers. For galaxies it is left out where
   it is not known.
 - **Cinematic flights** can be faster than light, which nothing can be. Distances and sizes stay true and the view says so.
+
+## Satellites and spacecraft
+
+`Scripts/test.sh --filter 'SGP4Tests|SpaceStationTests'` repeats these comparisons offline.
+
+| Compared with | Result |
+|---|---|
+| Published SGP4 test set (AIAA 2006-6753) | 666 of 666 computable positions within 0.0000001 km |
+| JPL Horizons, International Space Station | 0.2 km at the date of the orbit data, 2.1 km after 21 hours, 5.7 km after 47 hours |
+
+- The calculation is exact; the orbit data is not. It is about 1 km off when new, and gets worse as air drag and engine firings change the orbit.
+  COSMOS states an expected error that grows with the age. These steps are rules of thumb, not a measurement for each satellite.
+- More than 30 days from the date of its orbit data a satellite is not shown.
+- Between calculations every few seconds, positions are carried on with Earth's gravity; the test allows at most 0.1 km difference.
+- A pass counts as visible from 10° above the horizon while the Sun is 6° or more below it and lights the satellite. Earth's shadow is
+  calculated without the bending of light by the air, so a satellite may fade some seconds earlier or later.
+- Passes of low satellites more than 4 days after the orbit data are marked "About".
+- Spacecraft paths come from JPL Horizons as tables with 1-hour to 20-day steps, joined by curves that use position and velocity. For Juno and
+  BepiColombo, which circle a planet, the place within the orbit is only approximate. The Voyager paths are predictions from radio tracking up to 1992.
+- "Light and radio take" is the distance now divided by the speed of light.
 
 ## Cosmic Science
 

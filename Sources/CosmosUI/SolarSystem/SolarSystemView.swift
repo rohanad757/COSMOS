@@ -11,8 +11,7 @@ struct SolarSystemView: View {
     let coordinator: AppCoordinator
 
     var body: some View {
-        SolarSystemPicture(model: model, shaderSource: coordinator.environment.solarSystemShaderSource, surfaceMap: coordinator.environment.surfaceMap,
-                           spaceFile: coordinator.environment.spaceFile)
+        SolarSystemPicture(model: model, files: coordinator.environment)
             .overlay(alignment: .topLeading) {
                 if let problem = model.problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).padding(14)
@@ -190,32 +189,13 @@ struct SolarSystemInspector: View {
 
 private struct SolarSystemPicture: NSViewRepresentable {
     let model: SolarSystemModel
-    let shaderSource: () throws -> String
-    let surfaceMap: (String) throws -> URL
-    let spaceFile: (String) throws -> URL
+    let files: AppEnvironment
 
     func makeNSView(context: Context) -> SolarSystemMetalView {
         let view = SolarSystemMetalView(model: model)
         do {
-            let metal = try MetalContext(shaderSource: shaderSource())
-            let stars = model.catalogue.stars
-            let maps = SurfaceMapStore(context: metal, locate: surfaceMap)
-            maps.changed = { [weak model] in model?.requestDraw() }
-            maps.failed = { [weak model] name, error in model?.problem = "The surface map “\(name)” could not be opened, so the body is plain. \(error)" }
-            let renderer = try SolarSystemRenderer(context: metal, stars: GalaxyDrawing.appearance(of: stars), distances: GalaxyDrawing.distances(of: stars), maps: maps,
-                                               galaxies: GalaxyDrawing.shapes())
-            view.start(renderer)
-            // Without these two files the view still works, so a problem is only reported.
-            let locate = spaceFile
-            Task { [weak model] in
-                do {
-                    renderer.ringScan = try SpaceTextures.ringScan(contentsOf: locate("saturn-rings.png"), context: metal)
-                    renderer.skyMap = try await SpaceTextures.milkyWay(contentsOf: locate("milky-way.astc"), device: metal.device)
-                    model?.requestDraw()
-                } catch {
-                    model?.problem = "The picture of the Milky Way or of Saturn’s rings could not be opened. \(error)"
-                }
-            }
+            view.start(try SpaceRenderer.make(files: files, stars: model.catalogue.stars, redraw: { [weak model] in model?.requestDraw() },
+                                              report: { [weak model] in model?.problem = $0 }))
         } catch {
             // Not during the view update that is running now.
             Task { model.problem = "The 3D view could not start. \(error)" }

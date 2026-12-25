@@ -149,6 +149,11 @@ enum PositionText {
         date.formatted(Date.FormatStyle(date: .omitted, time: .standard, timeZone: zone).timeZone())
     }
 
+    /// Hours and minutes, for times that are not exact to the second in the real sky.
+    static func shortTime(_ date: Date, in zone: TimeZone) -> String {
+        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: zone))
+    }
+
     /// For example "Santiago (GMT-3)". The offset is the one in force at `date`.
     static func zone(_ zone: TimeZone, at date: Date) -> String {
         let city = (zone.identifier.split(separator: "/").last.map(String.init) ?? zone.identifier).replacing("_", with: " ")

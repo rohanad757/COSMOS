@@ -15,6 +15,10 @@ struct ObjectInfo: Equatable {
     var name: String
     var kind: String
     var visibility: String
+    /// Above the horizon. Nil without a location.
+    var isUp: Bool?
+    /// The few that matter most.
+    var facts: [Row] = []
     var warning: String?
     var rows: [Row]
     var classification: DataClassification
@@ -26,6 +30,17 @@ extension SkyMapModel {
     func info(on object: SkyObject, at date: Date) throws -> ObjectInfo {
         let time = engine.time(at: date), snapshot = try engine.snapshot(at: time, from: place)
         let sunAltitude = snapshot.bodies.first { $0.body == .sun }?.horizontal?.refractedAltitude
+        let conditions = try conditions(for: snapshot, at: time)
+
+        /// The catalogue magnitude of the faintest star that an eye could see at this place in the sky.
+        func limit(_ horizontal: HorizontalCoordinates?) -> Double? {
+            guard let conditions, let horizontal else { return nil }
+            return conditions.faintestMagnitude(toward: SkyCamera.direction(longitude: -horizontal.azimuth, latitude: horizontal.refractedAltitude))
+        }
+        func positionRow(_ horizontal: HorizontalCoordinates?) -> ObjectInfo.Row {
+            .init(label: "Position", value: horizontal.map { "\(Int($0.refractedAltitude.rounded()))° \($0.refractedAltitude < 0 ? "below" : "up"), \(CompassText.short($0.azimuth))".replacingOccurrences(of: "-", with: "") } ?? "Needs a location")
+        }
+        func isUp(_ horizontal: HorizontalCoordinates?) -> Bool? { horizontal.map { $0.refractedAltitude > 0 } }
 
         func rows(_ apparent: EquatorialCoordinates, _ astrometric: EquatorialCoordinates, _ horizontal: HorizontalCoordinates?) -> [ObjectInfo.Row] {
             [.init(label: "Altitude", value: horizontal.map { PositionText.altitude($0.refractedAltitude) } ?? "Needs a location"),
@@ -46,7 +61,10 @@ extension SkyMapModel {
                            .init(label: "Apparent size", value: PositionText.angularSize(position.angularDiameter))]
             if body != .sun { details.append(.init(label: "Sunlit part", value: position.illuminatedFraction.formatted(.percent.precision(.fractionLength(0))))) }
             return ObjectInfo(name: body.name, kind: body.kind,
-                              visibility: Self.visibility(altitude: position.horizontal?.refractedAltitude, sunAltitude: sunAltitude, magnitude: position.magnitude, isSun: body == .sun),
+                              visibility: Self.visibility(altitude: position.horizontal?.refractedAltitude, sunAltitude: sunAltitude, magnitude: position.magnitude, isSun: body == .sun, limit: limit(position.horizontal)),
+                              isUp: isUp(position.horizontal),
+                              facts: [positionRow(position.horizontal), .init(label: body == .sun ? "Apparent size" : "Sunlit part", value: body == .sun ? PositionText.angularSize(position.angularDiameter) : position.illuminatedFraction.formatted(.percent.precision(.fractionLength(0)))),
+                                      .init(label: "Magnitude", value: position.magnitude.map(magnitude) ?? "–"), .init(label: "Distance", value: PositionText.distance(position))],
                               warning: body == .sun ? "Never look at the Sun without a certified solar filter." : nil,
                               rows: rows(position.apparent, position.astrometric, position.horizontal) + details,
                               classification: .calculatedPosition, source: "JPL DE440s")
@@ -59,10 +77,25 @@ extension SkyMapModel {
                            .init(label: "Colour (B−V)", value: star.colourIndex.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "Unknown")]
             details.append(.init(label: "Catalogue number", value: "HIP \(star.id)"))
             return ObjectInfo(name: star.displayName, kind: "Star",
-                              visibility: Self.visibility(altitude: position.horizontal?.refractedAltitude, sunAltitude: sunAltitude, magnitude: star.magnitude, isSun: false),
+                              visibility: Self.visibility(altitude: position.horizontal?.refractedAltitude, sunAltitude: sunAltitude, magnitude: star.magnitude, isSun: false, limit: limit(position.horizontal)),
+                              isUp: isUp(position.horizontal),
+                              facts: [positionRow(position.horizontal), .init(label: "Magnitude", value: star.magnitude.formatted(.number.precision(.fractionLength(2)))),
+                                      .init(label: "Distance", value: PositionText.distance(star)), .init(label: "Spectral type", value: PositionText.spectralType(star))],
                               warning: star.hasApproximatePosition ? "Hipparcos found no reliable solution for this star, so its position is approximate." : nil,
                               rows: rows(position.apparent, position.astrometric, position.horizontal) + details,
                               classification: .catalogueMeasurement, source: "Hipparcos (ESA); position calculated for the time shown")
+        case .deepStar(let index):
+            guard let star = scenery.deepStars?.star(index) else { throw EphemerisError.outsideCoverage }
+            let position = try engine.position(of: star, in: scenery.deepStars!, at: time, from: place)
+            let brightness = star.magnitude.formatted(.number.precision(.fractionLength(1))), colour = star.colourIndex.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "Unknown"
+            return ObjectInfo(name: star.designation, kind: "Star",
+                              visibility: Self.visibility(altitude: position.horizontal?.refractedAltitude, sunAltitude: sunAltitude, magnitude: star.magnitude, isSun: false, limit: limit(position.horizontal)),
+                              isUp: isUp(position.horizontal),
+                              facts: [positionRow(position.horizontal), .init(label: "Magnitude", value: brightness), .init(label: "Colour (B−V)", value: colour), .init(label: "Distance", value: "Not measured here")],
+                              warning: nil,
+                              rows: rows(position.apparent, position.astrometric, position.horizontal) + constellationRow(position.astrometric)
+                                  + [.init(label: "Magnitude", value: "\(brightness), converted from Tycho’s bands"), .init(label: "Colour (B−V)", value: colour)],
+                              classification: .catalogueMeasurement, source: "Tycho-2 (ESA and Copenhagen University Observatory); position calculated for the time shown")
         case .deepSky(let index):
             guard let object = deepSky?.objects[index] else { throw EphemerisError.outsideCoverage }
             let position = try engine.position(of: object, at: time, from: place)
@@ -75,7 +108,9 @@ extension SkyMapModel {
             details.append(.init(label: "Catalogue number", value: numbers.joined(separator: ", ")))
             if object.names.count > 1 { details.append(.init(label: "Other names", value: object.names.dropFirst().joined(separator: ", "))) }
             return ObjectInfo(name: object.displayName, kind: object.kind.title,
-                              visibility: Self.visibility(of: object, altitude: position.horizontal?.refractedAltitude, sunAltitude: sunAltitude), warning: nil,
+                              visibility: Self.visibility(of: object, altitude: position.horizontal?.refractedAltitude, sunAltitude: sunAltitude), isUp: isUp(position.horizontal),
+                              facts: [positionRow(position.horizontal), .init(label: "Magnitude", value: PositionText.magnitude(object)),
+                                      .init(label: "Apparent size", value: PositionText.size(object)), .init(label: "Distance", value: PositionText.distance(object))], warning: nil,
                               rows: rows(position.apparent, position.astrometric, position.horizontal) + details, classification: .catalogueMeasurement,
                               source: "OpenNGC\(object.kind == .globularCluster && object.distance != nil ? " and Harris 1996 (2010 edition)" : "")\(picture(of: .deepSky(index)) == nil ? ". The outline is a symbol, not an image" : "")")
         case .constellation(let index):
@@ -93,7 +128,10 @@ extension SkyMapModel {
                         .init(label: "Area", value: "\(constellation.area.formatted(.number.precision(.fractionLength(1)))) square degrees"),
                         .init(label: "Brightest star", value: brightest.map { "\($0.displayName), magnitude \($0.magnitude.formatted(.number.precision(.fractionLength(1))))" } ?? "Unknown")]
             return ObjectInfo(name: constellation.name, kind: "Constellation",
-                              visibility: Self.visibility(ofMiddleAt: horizontal?.refractedAltitude, sunAltitude: sunAltitude), warning: nil, rows: details,
+                              visibility: Self.visibility(ofMiddleAt: horizontal?.refractedAltitude, sunAltitude: sunAltitude), isUp: isUp(horizontal),
+                              facts: [positionRow(horizontal), .init(label: "Meaning", value: constellation.meaning ?? "–"),
+                                      .init(label: "Brightest star", value: brightest?.displayName ?? "Unknown"), .init(label: "Area", value: "\(constellation.area.formatted(.number.precision(.fractionLength(0)))) sq. degrees")],
+                              warning: nil, rows: details,
                               classification: .calculatedPosition,
                               source: "Borders and names: IAU, from Stellarium. The lines are a tradition, not part of the definition")
         }
@@ -124,28 +162,21 @@ extension SkyMapModel {
         }
     }
 
-    /// Geometry and daylight only. Weather, light pollution and glare from the Moon are not considered.
-    nonisolated static func visibility(altitude: Double?, sunAltitude: Double?, magnitude: Double?, isSun: Bool) -> String {
+    /// Whether it can be seen from here, for clear weather. `limit` is the faintest magnitude an eye sees at that place in the sky.
+    nonisolated static func visibility(altitude: Double?, sunAltitude: Double?, magnitude: Double?, isSun: Bool, limit: Double? = nil) -> String {
         guard let altitude, let sunAltitude else { return "Set a location to see whether it is up." }
         guard altitude > 0 else { return "Below the horizon" }
         if isSun { return "Above the horizon" }
-        guard sunAltitude < 0 else { return "Above the horizon, in daylight" }
-        let aid = switch magnitude ?? 0 {
-        case ..<6: "visible to the naked eye under a dark sky"
-        case ..<9.5: "needs binoculars"
-        default: "needs a telescope"
+        let magnitude = magnitude ?? 0, light = sunAltitude > -0.8 ? "in daylight" : sunAltitude > -18 ? "in twilight" : "on a dark sky"
+        // Binoculars add about 4 magnitudes and a small telescope about 7.
+        guard let limit else { return "Above the horizon, \(light)" }
+        return switch magnitude - limit {
+        case ..<(-1): "Visible to the naked eye now, \(light)"
+        case ..<0: "Just visible to the naked eye now, \(light)"
+        case _ where sunAltitude > -6: "Above the horizon, hidden by \(sunAltitude > -0.8 ? "daylight" : "bright twilight")"
+        case ..<4: "Above the horizon \(light), needs binoculars"
+        default: "Above the horizon \(light), needs a telescope"
         }
-        // Astronomical twilight ends when the Sun is 18° down.
-        return "Above the horizon\(sunAltitude > -18 ? ", in twilight" : ""), \(aid)"
-    }
-
-    /// What the picture leaves out at this moment, or nil when it is a fair view of a clear, dark sky.
-    func caveat(at date: Date) -> String? {
-        guard place != nil else { return "Showing the whole sky as seen from Earth’s centre, without a horizon." }
-        guard let sun = try? engine.positions(of: [.sun], at: engine.time(at: date), from: place).first?.horizontal?.refractedAltitude else { return nil }
-        if sun > 0 { return "The Sun is up. COSMOS does not draw daylight, which would hide these stars." }
-        if sun > -18 { return "Twilight. COSMOS does not draw it, but it hides the fainter stars." }
-        return nil
     }
 }
 

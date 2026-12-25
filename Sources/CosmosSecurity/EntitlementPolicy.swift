@@ -7,6 +7,7 @@ public enum EntitlementPolicy {
 
     public static let approved: Set<String> = [
         "com.apple.security.app-sandbox", // approved
+        "com.apple.security.network.client", // approved
         "com.apple.security.personal-information.location", // approved
     ]
 

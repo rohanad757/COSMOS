@@ -21,8 +21,8 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
 @MainActor @Suite struct SolarSystemTests {
     private func model(at date: Date = evening) async throws -> SolarSystemModel {
         let model = SolarSystemModel(engine: try engine.get(), catalogue: try catalogue.get())
+        model.setRate(0) // first, or the clock runs on until this line
         model.setDate(date)
-        model.setRate(0)
         _ = try model.scene(size: size)
         await model.finishRefreshing()
         return model
@@ -31,11 +31,11 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
     /// As the app does it: the Milky Way and Saturn's rings.
     static func addSpaceTextures(to renderer: SolarSystemRenderer, context: MetalContext) async throws {
         renderer.ringScan = try SpaceTextures.ringScan(contentsOf: resources.appending(path: "Space/saturn-rings.png"), context: context)
-        renderer.skyMap = try await SpaceTextures.milkyWay(contentsOf: resources.appending(path: "Space/milky-way.astc"), device: context.device)
+        renderer.skyMap = try await SpaceTextures.compressed(contentsOf: resources.appending(path: "Space/milky-way.astc"), device: context.device)
     }
 
     private func renderer(_ model: SolarSystemModel, maps useMaps: Bool = false) throws -> (SolarSystemRenderer, SurfaceMapStore?) {
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: resources.appending(path: "Shaders")))
         let stars = try catalogue.get().stars.map { SIMD4(StarColour.linearRGB(colourIndex: $0.colourIndex), Float($0.magnitude)) }
         let maps = useMaps ? SurfaceMapStore(context: context) { resources.appending(path: "Maps/\($0).jpg") } : nil
         maps?.failed = { Issue.record("\($0): \($1)") }
@@ -230,7 +230,7 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
     }
 
     @Test func aMissingMapLeavesTheBodyPlain() async throws {
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: resources.appending(path: "Shaders")))
         let store = SurfaceMapStore(context: context) { _ in URL(filePath: "/nowhere.jpg") }
         var failures = 0
         store.failed = { _, _ in failures += 1 }
@@ -254,7 +254,7 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
 
     /// Known sights of the southern and northern sky, against places at the same height on the mirrored side.
     @Test func theMilkyWayIsWhereItIsInTheSky() async throws {
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: resources.appending(path: "Shaders")))
         let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, 1)])
         try await Self.addSpaceTextures(to: renderer, context: context)
         /// Mean light around a place given in degrees, linear and in parts of 1.
@@ -282,13 +282,13 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
     }
 
     @Test func aDamagedSkyIsRefused() async throws {
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: resources.appending(path: "Shaders")))
         let whole = try Data(contentsOf: resources.appending(path: "Space/milky-way.astc"), options: .mappedIfSafe)
         let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).astc")
         defer { try? FileManager.default.removeItem(at: file) }
         for data in [Data(), Data(whole.prefix(10_000)), Data(repeating: 7, count: 4_096)] {
             try data.write(to: file)
-            await #expect(throws: CocoaError.self) { _ = try await SpaceTextures.milkyWay(contentsOf: file, device: context.device) }
+            await #expect(throws: CocoaError.self) { _ = try await SpaceTextures.compressed(contentsOf: file, device: context.device) }
         }
     }
 
@@ -325,7 +325,7 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
     /// Draws real scenes and saves them when COSMOS_SNAPSHOTS names a folder. Also measures one frame.
     @Test func drawsTheRealSolarSystem() async throws {
         let model = try await model(), (renderer, maps) = try renderer(model, maps: true)
-        try await Self.addSpaceTextures(to: renderer, context: MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8)))
+        try await Self.addSpaceTextures(to: renderer, context: MetalContext(shaderSource: ShaderSource.solarSystem.text(in: resources.appending(path: "Shaders"))))
         _ = try model.scene(size: size, now: later)
         let start = ContinuousClock.now
         for _ in 0..<20 { _ = try model.scene(size: size, now: later) }

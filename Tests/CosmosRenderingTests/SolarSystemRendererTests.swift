@@ -5,7 +5,7 @@ import simd
 import Testing
 
 private let shader = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    .appending(path: "Resources/Shaders/SolarSystem.metal")
+    .appending(path: "Resources/Shaders")
 private let size = CGSize(width: 600, height: 400)
 private let focal = OrbitCamera.focalLength(in: size)
 private let axes = simd_double3x3(rows: [SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, 0, 1)])
@@ -51,7 +51,7 @@ private let axes = simd_double3x3(rows: [SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0
     }
 
     private func picture(_ bodies: [SolarSystemScene.Body], paths: [SolarSystemScene.Path] = []) throws -> Picture {
-        let context = try MetalContext(shaderSource: String(contentsOf: shader, encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: shader))
         let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, 1)])
         var scene = SolarSystemScene(toView: axes, solarRadius: 695_700)
         scene.bodies = bodies
@@ -61,7 +61,7 @@ private let axes = simd_double3x3(rows: [SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0
 
     /// One star of magnitude 1 straight ahead at 10 light-years, seen from somewhere else.
     @Test func starsShiftAndChangeBrightnessWithTheShip() throws {
-        let context = try MetalContext(shaderSource: String(contentsOf: shader, encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: shader))
         func picture(from ship: SIMD3<Double>, distance: Float = 10, magnitude: Float = 1, unplaced: Double = 1) throws -> Picture {
             let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, magnitude)], distances: [distance])
             renderer.setDirections([SIMD3(0, 0, 1)])
@@ -83,7 +83,7 @@ private let axes = simd_double3x3(rows: [SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0
 
     /// Five magnitudes are a factor of 100 in light, until the middle of the star is overexposed.
     @Test func brighterStarsGiveMoreLight() throws {
-        let context = try MetalContext(shaderSource: String(contentsOf: shader, encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: shader))
         func total(_ magnitude: Float) throws -> Double {
             let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, magnitude)])
             renderer.setDirections([SIMD3(0, 0, 1)])
@@ -112,7 +112,7 @@ private let axes = simd_double3x3(rows: [SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0
         }
         #expect(SolarSystemRenderer.visibleSun(in: scene(moonAt: 20_000)) == 1 && SolarSystemRenderer.visibleSun(in: scene(moonAt: 0)) == 0)
         #expect((0.3...0.7).contains(SolarSystemRenderer.visibleSun(in: scene(moonAt: 3_000))))
-        let context = try MetalContext(shaderSource: String(contentsOf: shader, encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: shader))
         let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, 1)])
         let free = Picture(pixels: try renderer.render(scene(moonAt: 60_000), size: size, scale: 2).pixels)
         let covered = Picture(pixels: try renderer.render(scene(moonAt: 0), size: size, scale: 2).pixels)

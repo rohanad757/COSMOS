@@ -48,6 +48,8 @@ public struct SolarSystemScene: Sendable {
         public var limbDarkening = 1.0
         /// Reflects light as the Moon's dust does.
         public var isDusty = false
+        /// Light on the night side compared with full sunlight, as shown: the Moon in the light of Earth.
+        public var nightLight = 0.0
         /// Kilometres to the Sun, on ICRS axes. Zero for the Sun, which shines by itself.
         public var toSun: SIMD3<Double>
         /// A ball that can come between the body and the Sun: kilometres from the body's centre, and its radius.
@@ -107,6 +109,32 @@ public struct SolarSystemScene: Sendable {
         }
     }
 
+    /// Many satellites around Earth, drawn as points that are not to scale.
+    public struct Swarm: Sendable {
+        /// Changes whenever `states` does, so that they are only sent to the GPU when needed.
+        public var version: Int
+        /// Two for each satellite: the place in kilometres from Earth's centre with its kind (0 ordinary, 1 emphasised, negative hidden),
+        /// then the velocity in kilometres per second.
+        public var states: [SIMD4<Float>]
+        /// Seconds since the moment of `states`. A few at most: the way from there is only estimated.
+        public var age: Double
+        /// From the satellites' axes to ICRS.
+        public var toSky: simd_double3x3
+        /// Kilometres from the camera to Earth's centre.
+        public var centre: SIMD3<Double>
+        /// A unit vector on the satellites' axes.
+        public var toSun: SIMD3<Double>
+
+        public init(version: Int, states: [SIMD4<Float>], age: Double, toSky: simd_double3x3, centre: SIMD3<Double>, toSun: SIMD3<Double>) {
+            self.version = version
+            self.states = states
+            self.age = age
+            self.toSky = toSky
+            self.centre = centre
+            self.toSun = toSun
+        }
+    }
+
     /// From ICRS axes to the camera's: right, up and forward.
     public var toView: simd_double3x3
     public var bodies: [Body] = []
@@ -127,6 +155,7 @@ public struct SolarSystemScene: Sendable {
     /// 0 to 1, for stars whose distance is unknown.
     public var unplacedStars = 1.0
     public var galaxies: [Galaxy] = []
+    public var satellites: Swarm?
 
     public init(toView: simd_double3x3, solarRadius: Double) {
         self.toView = toView

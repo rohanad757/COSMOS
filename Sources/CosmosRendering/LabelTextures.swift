@@ -5,7 +5,7 @@ import Metal
 
 /// Text drawn once with Core Text and kept as a texture.
 @MainActor final class LabelTextures {
-    private struct Key: Hashable { let text: String, size: Double, scale: Double }
+    private struct Key: Hashable { let text: String, size: Double, scale: Double, spacing: Double, isBold: Bool }
 
     private let device: any MTLDevice
     private var cache: [Key: any MTLTexture] = [:]
@@ -13,14 +13,14 @@ import Metal
     init(device: any MTLDevice) { self.device = device }
 
     /// The texture holds coverage only. The colour is applied while drawing.
-    func texture(for text: String, size: Double, scale: Double) -> (any MTLTexture)? {
-        let key = Key(text: text, size: size, scale: scale)
+    func texture(for text: String, size: Double, scale: Double, spacing: Double = 0, isBold: Bool = false) -> (any MTLTexture)? {
+        let key = Key(text: text, size: size, scale: scale, spacing: spacing, isBold: isBold)
         if let texture = cache[key] { return texture }
         // Zooming through star numbers creates many labels. Starting again is simpler than tracking their age.
         if cache.count > 1_000 { cache.removeAll() }
 
-        let font = CTFontCreateUIFontForLanguage(.system, size * scale, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size * scale, nil)
-        let attributes = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: CGColor(gray: 1, alpha: 1)] as CFDictionary
+        let font = CTFontCreateUIFontForLanguage(isBold ? .emphasizedSystem : .system, size * scale, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size * scale, nil)
+        let attributes = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: CGColor(gray: 1, alpha: 1), kCTKernAttributeName: spacing * size * scale as CFNumber] as CFDictionary
         guard let string = CFAttributedStringCreate(nil, text as CFString, attributes) else { return nil }
         let line = CTLineCreateWithAttributedString(string)
         var ascent: CGFloat = 0, descent: CGFloat = 0
@@ -41,7 +41,7 @@ import Metal
     func draw(_ labels: [SkyScene.Label], size: CGSize, scale: Double, with encoder: any MTLRenderCommandEncoder) {
         var used: [CGRect] = []
         for label in labels {
-            guard let texture = texture(for: label.text, size: label.size, scale: scale) else { continue }
+            guard let texture = texture(for: label.text, size: label.size, scale: scale, spacing: label.spacing, isBold: label.isBold) else { continue }
             let extent = CGSize(width: Double(texture.width) / scale, height: Double(texture.height) / scale)
             var origin = CGPoint(x: label.anchor.x, y: label.anchor.y - extent.height / 2)
             switch label.placement {

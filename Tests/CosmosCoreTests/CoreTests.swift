@@ -58,7 +58,7 @@ import Testing
 
 @Test func unfinishedSectionsPointToALaterPhase() {
     for section in AppSection.allCases {
-        if let phase = section.plannedPhase { #expect(phase > .current, "\(section.title)") }
+        if let phase = section.plannedPhase { #expect(phase.status != .done, "\(section.title)") }
     }
 }
 

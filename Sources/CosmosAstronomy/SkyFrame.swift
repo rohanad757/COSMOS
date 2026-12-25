@@ -16,6 +16,8 @@ public struct SkyFrame: Sendable {
 public struct SkySnapshot: Sendable {
     public let frame: SkyFrame
     public let bodies: [BodyPosition]
+    /// In units of the speed of light, relative to the solar system, on ICRS axes. Shifts all stars by up to 21 arcseconds.
+    public let observerVelocity: SIMD3<Double>
 }
 
 extension HorizontalCoordinates {

@@ -2,23 +2,32 @@
 
 Your personal universe explorer: a native macOS astronomy app built on real data and tested calculations.
 
-**Status: phases 1 to 5 of 9 are built, with the gaps listed in the progress notes. Phase 6 is in progress.** COSMOS shows a sky map of the Sun, Moon, planets and 118,217 stars
+**Status: phases 1 to 5 of 9 are built, with the gaps listed in the progress notes. Phases 6 and 7 are in progress.** COSMOS shows a sky map of the Sun, Moon, planets and 2.5 million stars
 at positions validated against JPL Horizons and Gaia, with the 88 constellations and 12,160 galaxies, nebulae and star clusters. Cosmic Journey shows the solar system in 3D, at true
 sizes and distances, in front of the real Milky Way, with real pictures on every planet except Mercury and Venus, and a spaceship that also flies to Proxima Centauri, the centre
 of the Milky Way and the Andromeda Galaxy.
+Space Missions tracks about 17,000 satellites and 16 distant spacecraft, tells when a space station crosses your sky, and lists the next launches.
 See [PROGRESS.md](PROGRESS.md).
 
 ## Sky map controls
+
+The sky is as bright as it would be at the shown time and place: daylight, twilight, moonlight and the Milky Way are calculated.
+The ground is a photograph from South Africa, not your own surroundings; choose another one, or none, in the display menu.
 
 | Action | How |
 |---|---|
 | Look around | Drag, or arrow keys |
 | Zoom | Scroll, pinch, or + and - |
 | Select | Click; Escape clears |
+| Go to an object and fill the view with it | Double-click, or Go Closer in its card |
+| Move through the day and night | Drag the strip at the bottom; the arrows beside the date change the day |
+| See when it rises, stands highest and sets | Select it; the chart is in its card |
+| Red light for observing outdoors | The eye in the dock |
+| Show only the sky | Shift-Command-H |
 | Pause or run time | Space |
 | Find something | Search field: planet, constellation, star, galaxy or nebula by name; HIP, Messier, NGC or IC number |
 | See a telescope picture | Zoom in on a famous object; click it for the credit and a larger view |
-| Show or hide lines, names, borders, galaxies, pictures, grids | Sky > Show |
+| Show or hide lines, names, drawings, borders, galaxies, pictures, grids, daylight, ground | The dock, or Sky > Show |
 
 The Sky menu has zoom, time and display options too.
 
@@ -52,6 +61,19 @@ The keys can be changed in Settings. **Scientific** flight stays below light spe
 **Fly To** also reaches Proxima Centauri, Sagittarius A*, the Milky Way seen from outside, and the Andromeda Galaxy. A scientific flight can
 reach Proxima Centauri. The others are too far for any speed below light speed before 2149, when the planetary data ends.
 Galaxies and the black hole are reconstructions from published measurements, not photographs.
+
+## Space Missions
+
+| Page | What it shows |
+|---|---|
+| Satellites | Earth in 3D with the satellites of the list you choose. Click one for its orbit, double-click to follow it, or look out from it |
+| Passes | When a satellite can be seen from your location in the next days, with a chart of the sky |
+| Deep Space | 16 spacecraft from Parker Solar Probe to Voyager 1, and which of them NASA's antennas are talking to now |
+| Launches | The next launches, as exact as the source states them |
+| People | Who is in space, and for how long |
+
+Satellite and spacecraft positions are predictions, not live telemetry; each shows the age of its data. The Missions menu has all controls.
+Data: CelesTrak (Dr. T.S. Kelso), JPL Horizons, NASA's Deep Space Network, and Launch Library 2 by The Space Devs.
 
 ## Cosmic Science
 
@@ -101,9 +123,11 @@ Jupiter, Saturn, Uranus and Neptune, NASA/ESA Hubble, OPAL programme (PI: Simon,
 (see [Resources/Maps/SOURCE.md](Resources/Maps/SOURCE.md)). NASA and USGS do not endorse COSMOS.
 Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Scan of Saturn's rings: NASA/JPL/Space Science Institute
 (see [Resources/Space/SOURCE.md](Resources/Space/SOURCE.md)).
-Stars: Hipparcos and Tycho Catalogues, credit ESA, CC BY-NC 3.0 IGO, modified for COSMOS (see [Resources/Stars/SOURCE.md](Resources/Stars/SOURCE.md)).
+Stars: Hipparcos and Tycho Catalogues, credit ESA, CC BY-NC 3.0 IGO, modified for COSMOS. Fainter stars: Tycho-2, Høg et al. 2000, credit ESA (see [Resources/Stars/SOURCE.md](Resources/Stars/SOURCE.md)).
 Constellations and star names: Stellarium's team, "Modern (IAU)" sky culture, CC BY-SA 4.0, modified for COSMOS
 (see [Resources/Constellations/SOURCE.md](Resources/Constellations/SOURCE.md)). Star names approved by the IAU Working Group on Star Names.
+Constellation drawings: Johan Meuris, from Stellarium, Free Art License 1.3 (see [Resources/Artwork/SOURCE.md](Resources/Artwork/SOURCE.md)).
+Landscapes: Greg Zaal, Poly Haven, CC0, modified for COSMOS (see [Resources/Landscapes/SOURCE.md](Resources/Landscapes/SOURCE.md)).
 Telescope pictures: ESA/Hubble, ESO and NOIRLab, CC BY 4.0, reduced for COSMOS. The credit of each picture is shown with it and listed in
 [Resources/Pictures/SOURCE.md](Resources/Pictures/SOURCE.md). Placed with Gaia DR3 (ESA/Gaia/DPAC, CC BY-NC 3.0 IGO).
 
@@ -115,6 +139,8 @@ The position and motion of Proxima Centauri, and a sample in the test data, are 
 
 ## Privacy
 
-COSMOS runs in the App Sandbox. This version cannot use the network or your files.
+COSMOS runs in the App Sandbox and cannot read your files. It downloads data from four services over HTTPS, and only while Space Missions is open:
+celestrak.org, ssd.jpl.nasa.gov, eyes.nasa.gov and ll.thespacedevs.com. It sends no location and nothing about you. Settings > Internet switches this off
+and deletes what was downloaded. Everything except Space Missions works offline, and Space Missions keeps showing what it already has.
 It asks macOS for your location only if you choose "Current location" in Settings, and never writes that location to disk.
 Its settings are stored in `~/Library/Containers/app.cosmos.explorer`.

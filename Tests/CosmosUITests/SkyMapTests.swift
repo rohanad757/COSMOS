@@ -109,6 +109,21 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
         #expect(abs(mark.semiMinor / mark.semiMajor - 69.66 / 177.83) < 0.001)
     }
 
+    /// After a close view of a planet, a search must not end inside an empty or overexposed patch of the galaxy.
+    @Test func searchingStepsBackFromACloseView() async throws {
+        let model = try await model(), andromeda = try deep("M31")
+        model.approach(.body(.saturn))
+        _ = try model.scene(size: size, now: .now + 5)
+        #expect(model.camera.fieldOfView < 0.2)
+        model.find(andromeda)
+        _ = try model.scene(size: size, now: .now + 5)
+        #expect(model.selection == andromeda && abs(model.camera.fieldOfView - max(4, model.closeUp(of: andromeda))) < 0.01)
+        model.zoom(by: model.camera.fieldOfView / 60)
+        model.find(.body(.mars))
+        _ = try model.scene(size: size, now: .now + 5)
+        #expect(abs(model.camera.fieldOfView - 60) < 0.01) // a wide view stays as it is
+    }
+
     @Test func deepSkyOptionAndZoomControlWhatIsDrawn() async throws {
         let model = try await model()
         model.follow(try deep("M42"))
@@ -202,10 +217,10 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
         model.follow(sun)
         var scene = try model.scene(size: size, now: .now + 5)
         #expect(model.object(at: CGPoint(x: 500, y: 350)) == nil)
-        #expect(!scene.sprites.contains { $0.kind == .sun })
+        #expect(!scene.globes.contains { $0.body.radius > 600_000 })
         model.options.remove(.ground)
         scene = try model.scene(size: size)
-        #expect(scene.sprites.contains { $0.kind == .sun })
+        #expect(scene.globes.contains { $0.body.radius > 600_000 })
         #expect(model.object(at: CGPoint(x: 500, y: 350)) == sun)
     }
 
@@ -218,12 +233,12 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
             let scene = try model.scene(size: size, now: .now + 5)
             let snapshot = try model.engine.snapshot(at: model.engine.time(at: evening + day * 86_400), from: nil)
             let moon = try #require(snapshot.bodies.first { $0.body == .moon }), sun = try #require(snapshot.bodies.first { $0.body == .sun })
-            let sprite = try #require(scene.sprites.first { $0.centre.x.rounded() == 500 && $0.kind == .lit })
-            #expect(abs(Double(sprite.light.z) - cos(moon.phaseAngle * .pi / 180)) < 1e-5)
+            let globe = try #require(scene.globes.first { $0.centre.x.rounded() == 500 }), light = globe.toView * simd_normalize(globe.body.toSun)
+            #expect(abs(-light.z - cos(moon.phaseAngle * .pi / 180)) < 1e-4)
             // A step from the Moon towards the Sun along the sky must go the way the light comes from.
             let seen = snapshot.frame.toEquatorial * simd_normalize(moon.direction + 0.01 * simd_normalize(sun.direction - moon.direction))
             let step = try #require(scene.camera.project(seen, in: size))
-            #expect((step.x - 500) * Double(sprite.light.x) + (350 - step.y) * Double(sprite.light.y) > 0)
+            #expect((step.x - 500) * light.x + (350 - step.y) * light.y > 0)
         }
     }
 
@@ -308,20 +323,23 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
         let model = try await model()
         let sirius = try model.info(on: star(32_349), at: evening)
         #expect(sirius.name == "Sirius")
-        #expect(sirius.visibility.hasPrefix("Above the horizon, visible to the naked eye"))
+        #expect(sirius.visibility.hasPrefix("Above the horizon") && sirius.isUp == true)
         #expect(sirius.rows.contains { $0.value == "HIP 32349" })
         let sun = try model.info(on: .body(.sun), at: evening)
         #expect(sun.visibility == "Below the horizon" && sun.warning != nil)
-        #expect(model.caveat(at: evening) == nil)
-        #expect(model.caveat(at: evening - 36_000)?.contains("Sun is up") == true) // noon
     }
 
     @Test func visibilityConsidersDaylightAndBrightness() {
-        #expect(SkyMapModel.visibility(altitude: nil, sunAltitude: nil, magnitude: 1, isSun: false).contains("location"))
-        #expect(SkyMapModel.visibility(altitude: 20, sunAltitude: 5, magnitude: 1, isSun: false).contains("daylight"))
-        #expect(SkyMapModel.visibility(altitude: 20, sunAltitude: -10, magnitude: 7, isSun: false).contains("twilight"))
-        #expect(SkyMapModel.visibility(altitude: 20, sunAltitude: -40, magnitude: 7.7, isSun: false).contains("binoculars"))
-        #expect(SkyMapModel.visibility(altitude: 20, sunAltitude: -40, magnitude: 13.9, isSun: false).contains("telescope"))
+        func text(_ altitude: Double?, sun: Double?, _ magnitude: Double, limit: Double?) -> String {
+            SkyMapModel.visibility(altitude: altitude, sunAltitude: sun, magnitude: magnitude, isSun: false, limit: limit)
+        }
+        #expect(text(nil, sun: nil, 1, limit: 6).contains("location"))
+        #expect(text(-1, sun: -40, 1, limit: 6) == "Below the horizon")
+        #expect(text(20, sun: 5, 1, limit: -4).contains("hidden by daylight"))
+        #expect(text(20, sun: 5, -4.6, limit: -4).hasPrefix("Just visible"))
+        #expect(text(20, sun: -10, 7, limit: 4).contains("twilight"))
+        #expect(text(20, sun: -40, 7.7, limit: 6).contains("binoculars"))
+        #expect(text(20, sun: -40, 13.9, limit: 6).contains("telescope"))
     }
 
     @Test func constellationsAreNamedInsideTheirBorders() async throws {
@@ -353,11 +371,11 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
         model.follow(try constellation("Tau"))
         model.options = [.constellationNames, .constellationLines]
         var scene = try model.scene(size: size, now: .now + 5)
-        #expect(scene.showsFigures && !scene.showsBorders && scene.labels.contains { $0.text == "Orion" })
+        #expect(scene.figureOpacity > 0 && scene.borderOpacity == 0 && scene.labels.contains { $0.text == "ORION" })
         #expect(!scene.sprites.contains { $0.kind == .ring }) // a constellation is not a point
         model.options = [.constellationBorders]
         scene = try model.scene(size: size)
-        #expect(!scene.showsFigures && scene.showsBorders && !scene.labels.contains { $0.text == "Orion" })
+        #expect(scene.figureOpacity == 0 && scene.borderOpacity > 0 && !scene.labels.contains { $0.text == "ORION" })
     }
 
     /// Real time needs few pictures; fast time needs them all.
@@ -366,38 +384,5 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
         #expect(model.timeUntilNextFrame(size: size) == 1)
         model.setRate(3_600)
         #expect(model.timeUntilNextFrame(size: size) < 1 / 30)
-    }
-
-    /// Draws real skies and saves them when COSMOS_SNAPSHOTS names a folder. Also measures one frame.
-    @Test func drawsTheRealSky() async throws {
-        let model = try await model()
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/Sky.metal"), encoding: .utf8))
-        let renderer = try SkyRenderer(context: context, stars: catalogue.get().stars.map { SIMD4(StarColour.linearRGB(colourIndex: $0.colourIndex), Float($0.magnitude)) })
-        renderer.setDirections(model.directions.stars)
-        renderer.setLines(figures: model.directions.figures, borders: model.directions.borders)
-        model.options = [.ground, .cardinalPoints, .planetLabels, .starNames, .constellationLines, .constellationNames, .constellationBorders, .deepSky]
-        let start = ContinuousClock.now
-        for _ in 0..<20 { _ = try model.scene(size: size) }
-        let cpu = (ContinuousClock.now - start) / 20
-        let picture = try renderer.render(model.scene(size: size), size: size, scale: 2)
-        print("FRAME cpu \(cpu) gpu \(picture.gpuTime * 1_000) ms")
-        #expect(picture.pixels.filter { $0 > 200 }.count > 1_000)
-        guard let folder = ProcessInfo.processInfo.environment["COSMOS_SNAPSHOTS"] else { return }
-        func save(_ name: String) throws {
-            let pixels = try renderer.render(model.scene(size: size, now: .now + 5), size: size, scale: 2).pixels
-            try Data(pixels).write(to: URL(filePath: folder).appending(path: name))
-        }
-        try save("south.bgra")
-        model.options = .standard
-        model.follow(.body(.moon)); model.zoom(by: 80)
-        try save("moon.bgra")
-        model.follow(.body(.saturn)); model.zoom(by: 1 / 8)
-        try save("saturn.bgra")
-        model.follow(try constellation("Ori")); model.zoom(by: 1 / 6)
-        try save("orion.bgra")
-        model.follow(try deep("M87")); model.zoom(by: 5); model.options.remove(.ground)
-        try save("virgo.bgra")
-        model.follow(try deep("M31")); model.zoom(by: 2)
-        try save("andromeda.bgra")
     }
 }

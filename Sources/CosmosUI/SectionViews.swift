@@ -18,7 +18,7 @@ struct OverviewView: View {
                         Text("\(phase.rawValue)").monospacedDigit().foregroundStyle(.secondary).frame(width: 20, alignment: .trailing)
                         Text(phase.title)
                         Spacer()
-                        Text(status(of: phase)).foregroundStyle(phase == .current ? Theme.accent : .secondary)
+                        Text(status(of: phase)).foregroundStyle(phase.status == .inProgress ? Theme.accent : .secondary)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -36,7 +36,11 @@ struct OverviewView: View {
     }
 
     private func status(of phase: DevelopmentPhase) -> String {
-        if phase == .current { "This build" } else if phase < .current { "Done" } else { "Planned" }
+        switch phase.status {
+        case .done: "Done"
+        case .inProgress: "In progress"
+        case .planned: "Planned"
+        }
     }
 }
 

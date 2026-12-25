@@ -108,7 +108,7 @@ extension AstronomyEngine {
         }, distant: DistantPlace.allCases.map { $0.position(yearsSinceJ2000: seconds / 31_557_600) })
     }
 
-    private func earthRotation(at time: AstronomicalTime) -> simd_double3x3 {
+    func earthRotation(at time: AstronomicalTime) -> simd_double3x3 {
         var m = [(Double, Double, Double)](repeating: (0, 0, 0), count: 3)
         eraC2t06a(time.tt.day, time.tt.fraction, time.ut1.day, time.ut1.fraction,
                   time.orientation.poleX * .pi / 648_000, time.orientation.poleY * .pi / 648_000, &m)
@@ -131,5 +131,15 @@ extension AstronomyEngine {
     /// The planets are so close to it that no star would visibly shift.
     public func directions(ofStarsAround stars: some Sequence<CatalogueStar>, at time: AstronomicalTime) -> [SIMD3<Float>] {
         stars.map { SIMD3<Float>($0.direction(at: time.tdb, from: .zero)) }
+    }
+}
+
+extension AstronomyEngine {
+    /// Kilometres from the Sun's centre on ICRS axes, at a Julian date in Barycentric Dynamical Time. Nil outside the ephemeris.
+    public func position(of body: SolarSystemBody, julianDate: Double) -> SIMD3<Double>? {
+        let seconds = (julianDate - 2_451_545) * 86_400
+        guard kernel.coverage.contains(seconds), let place = try? kernel.state(of: body.naifID, at: seconds).position,
+              let sun = try? kernel.state(of: SolarSystemBody.sun.naifID, at: seconds).position else { return nil }
+        return place - sun
     }
 }

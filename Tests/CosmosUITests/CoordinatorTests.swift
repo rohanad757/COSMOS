@@ -1,6 +1,7 @@
 import CosmosAstronomy
 import CosmosCore
 import CosmosLocation
+import CosmosMissions
 import CosmosPersistence
 @testable import CosmosUI
 import Foundation
@@ -40,12 +41,16 @@ private let deepSkyFile = kernel.deletingLastPathComponent().deletingLastPathCom
         AppEnvironment(settingsStore: store, storage: storage, shaderSource: { "" }, skyShaderSource: { "" }, solarSystemShaderSource: { "" }, scienceShaderSource: { "" }, surfaceMap: { URL(filePath: $0) }, spaceFile: { URL(filePath: $0) },
                        ephemeris: { try makeEngine() },
                        starCatalogue: { try StarCatalogue(contentsOf: starFile) },
+                       deepStars: { starFile.deletingLastPathComponent().appending(path: "tycho2.deep") },
+                       artwork: { constellationFile.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Artwork/\($0)") },
+                       landscape: { constellationFile.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Landscapes/\($0)") },
                        constellations: { try ConstellationCatalogue(contentsOf: constellationFile) },
                        deepSky: { try DeepSkyCatalogue(contentsOf: deepSkyFile) },
                        pictures: { try PictureCatalogue(contentsOf: pictureFolder.appending(path: "pictures.json")) },
                        pictureFile: { pictureFolder.appending(path: "\($0).jpg") },
                        sciencePicture: { URL(filePath: $0) },
-                       makeLocationProvider: { [provider] in provider })
+                       makeLocationProvider: { [provider] in provider },
+                       makeDownloader: { Downloader(store: MemoryDownloads(), transport: NoInternet(), isAllowed: false) })
     }
 
     @Test func reopensTheLastSection() async throws {

@@ -247,7 +247,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
     /// Saves pictures if COSMOS_SNAPSHOTS names a folder.
     @Test func drawsTheCockpit() async throws {
         let model = try model(), start = Date.now
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: resources.appending(path: "Shaders")))
         let stars = try catalogue.get().stars
         let maps = SurfaceMapStore(context: context) { resources.appending(path: "Maps/\($0).jpg") }
         let renderer = try SolarSystemRenderer(context: context, stars: GalaxyDrawing.appearance(of: stars), distances: GalaxyDrawing.distances(of: stars), maps: maps, galaxies: GalaxyDrawing.shapes())
@@ -348,7 +348,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
 
     /// Saves pictures if COSMOS_SNAPSHOTS names a folder. Also measures the slowest scenes.
     @Test func drawsDistantPlaces() async throws {
-        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let context = try MetalContext(shaderSource: ShaderSource.solarSystem.text(in: resources.appending(path: "Shaders")))
         let stars = try catalogue.get().stars
         let renderer = try SolarSystemRenderer(context: context, stars: GalaxyDrawing.appearance(of: stars), distances: GalaxyDrawing.distances(of: stars), galaxies: GalaxyDrawing.shapes())
         try await SolarSystemTests.addSpaceTextures(to: renderer, context: context)

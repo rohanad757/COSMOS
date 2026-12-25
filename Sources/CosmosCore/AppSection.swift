@@ -36,7 +36,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable, Codable {
         case .liveUniverse: "The real sky above your location, calculated for any moment."
         case .cosmicJourney: "The solar system in 3D, at true sizes and distances, with a spaceship that reaches the nearest star and Andromeda."
         case .cosmicScience: "Interactive explanations of black holes, stars, galaxies and the expanding universe."
-        case .spaceMissions: "Satellites, the space station, missions and launches."
+        case .spaceMissions: "Satellites above you, spacecraft across the solar system, and the next launches."
         case .celestialEvents: "Eclipses, meteor showers, conjunctions and Moon phases for your location."
         case .observatory: "Your saved objects, observing notes and photographs."
         case .settings: "Preferences, security and system checks."
@@ -46,8 +46,8 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable, Codable {
     /// The development phase that delivers this section, or nil if it already works.
     public var plannedPhase: DevelopmentPhase? {
         switch self {
-        case .overview, .liveUniverse, .cosmicJourney, .cosmicScience, .settings: nil
-        case .spaceMissions, .celestialEvents: .missionsAndEvents
+        case .overview, .liveUniverse, .cosmicJourney, .cosmicScience, .spaceMissions, .settings: nil
+        case .celestialEvents: .missionsAndEvents
         case .observatory: .observatoryAndAssistant
         }
     }
@@ -59,8 +59,16 @@ public enum DevelopmentPhase: Int, CaseIterable, Identifiable, Comparable, Senda
     case foundation = 1, astronomyEngine, liveUniverse, solarSystem, cosmicJourney
     case deepSpace, missionsAndEvents, observatoryAndAssistant, release
 
-    /// The phase this build belongs to.
-    public static let current: Self = .deepSpace
+    public enum Status: Sendable { case done, inProgress, planned }
+
+    /// Deep space still misses six science topics, and missions and events misses the events.
+    public var status: Status {
+        switch self {
+        case .foundation, .astronomyEngine, .liveUniverse, .solarSystem, .cosmicJourney: .done
+        case .deepSpace, .missionsAndEvents: .inProgress
+        case .observatoryAndAssistant, .release: .planned
+        }
+    }
 
     public var id: Int { rawValue }
 
