@@ -1,0 +1,5 @@
+Constellation lines, borders and names, and star names: "Modern (IAU)" sky culture. Credit: Stellarium's team.
+Modified for COSMOS. Both the original and the modified file (constellations.json) are licensed under
+CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Source: https://github.com/Stellarium/stellarium/tree/master/skycultures/modern_iau
+Star names: IAU Working Group on Star Names. Constellation patterns: made with Sky & Telescope, published by the IAU.

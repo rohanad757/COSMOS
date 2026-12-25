@@ -1,0 +1,8 @@
+Galaxies, nebulae and star clusters: OpenNGC, by Mattia Verga and contributors.
+Modified for COSMOS. Both the original and the modified file (deep-sky.json) are licensed under
+CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Source: https://github.com/mattiaverga/OpenNGC
+
+Distances and brightness of globular clusters: W. E. Harris, McMaster University, "Catalog of Parameters for
+Milky Way Globular Clusters", 2010 edition. Source: https://physics.mcmaster.ca/~harris/mwgc.dat
+Reference: Harris 1996, AJ 112, 1487. These values may be passed on only free of charge and naming that website.

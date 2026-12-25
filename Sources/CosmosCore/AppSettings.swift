@@ -1,0 +1,39 @@
+import Foundation
+
+/// Where the user wants the sky calculated for.
+public enum LocationPreference: Equatable, Sendable {
+    case unset
+    case current
+    /// A nil time zone means the Mac's own.
+    case manual(GeographicLocation, TimeZone?)
+}
+
+public struct AppSettings: Equatable, Sendable {
+    public enum Appearance: String, CaseIterable, Identifiable, Sendable {
+        case dark, system
+        public var id: Self { self }
+        public var label: String { self == .dark ? "Dark" : "Match macOS" }
+    }
+
+    public var appearance: Appearance
+    public var reopensLastSection: Bool
+    public var lastSection: AppSection
+    public var location: LocationPreference
+    public var skyOptions: SkyOptions
+    public var flightControls: FlightControls
+
+    public init(appearance: Appearance = .dark, reopensLastSection: Bool = true, lastSection: AppSection = .overview,
+                location: LocationPreference = .unset, skyOptions: SkyOptions = .standard, flightControls: FlightControls = .standard) {
+        self.appearance = appearance
+        self.reopensLastSection = reopensLastSection
+        self.lastSection = lastSection
+        self.location = location
+        self.skyOptions = skyOptions
+        self.flightControls = flightControls
+    }
+}
+
+public protocol SettingsStore: Sendable {
+    func load() async throws -> AppSettings
+    func save(_ settings: AppSettings) async throws
+}

@@ -1,0 +1,28 @@
+/// What the sky map and the 3D solar system show besides the stars and planets themselves. Saved as a number, so never renumber the options.
+public struct SkyOptions: OptionSet, Sendable, Hashable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+
+    public static let ground = SkyOptions(rawValue: 1 << 0)
+    public static let cardinalPoints = SkyOptions(rawValue: 1 << 1)
+    public static let planetLabels = SkyOptions(rawValue: 1 << 2)
+    public static let starNames = SkyOptions(rawValue: 1 << 3)
+    public static let equatorialGrid = SkyOptions(rawValue: 1 << 4)
+    public static let horizontalGrid = SkyOptions(rawValue: 1 << 5)
+    public static let frameRate = SkyOptions(rawValue: 1 << 6)
+    public static let constellationLines = SkyOptions(rawValue: 1 << 7)
+    public static let constellationNames = SkyOptions(rawValue: 1 << 8)
+    public static let constellationBorders = SkyOptions(rawValue: 1 << 9)
+    public static let deepSky = SkyOptions(rawValue: 1 << 10)
+    /// In the 3D solar system.
+    public static let orbits = SkyOptions(rawValue: 1 << 11)
+    /// Latitude and longitude on planets in the 3D solar system.
+    public static let surfaceGrid = SkyOptions(rawValue: 1 << 12)
+    public static let telescopePictures = SkyOptions(rawValue: 1 << 13)
+
+    /// Every option this version has. Saved with the settings, so that a later version can tell "switched off" from "did not exist".
+    public static let all = SkyOptions(rawValue: (1 << 14) - 1)
+
+    public static let standard: SkyOptions = [.ground, .cardinalPoints, .planetLabels, .starNames, .constellationLines, .constellationNames,
+                                            .deepSky, .orbits, .telescopePictures]
+}

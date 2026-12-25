@@ -1,0 +1,214 @@
+# Accuracy of calculated positions
+
+Measured 2026-12-24 against 260 positions from JPL Horizons (ephemeris DE441): 10 bodies, 13 dates from 1853 to 2099,
+seen from Greenwich and Cerro Paranal. `Scripts/test.sh --filter HorizonsValidation` repeats the comparison offline.
+
+## Largest differences
+
+| Body | Astrometric | Apparent | Altitude/azimuth, 1985-2026 | Altitude/azimuth, other dates | Distance (relative) |
+|---|---|---|---|---|---|
+| Sun | 0.0002″ | 0.37″ | 0.58″ | 3.2″ | 9e-10 |
+| Moon | 0.08″ | 0.36″ | 0.60″ | 3.4″ | 2e-7 |
+| Mercury | 0.0001″ | 0.37″ | 0.59″ | 3.2″ | 7e-10 |
+| Venus | 0.0002″ | 0.37″ | 0.60″ | 3.4″ | 5e-10 |
+| Mars | 0.0001″ | 0.37″ | 0.58″ | 3.3″ | 4e-10 |
+| Jupiter | 0.04″ | 0.38″ | 0.62″ | 3.4″ | 2e-7 |
+| Saturn | 0.05″ | 0.41″ | 0.65″ | 3.4″ | 2e-7 |
+| Uranus | 0.59″ | 0.95″ | 0.60″ | 3.7″ | 4e-7 |
+| Neptune | 0.10″ | 0.27″ | 0.57″ | 3.3″ | 1e-7 |
+| Pluto | 0.09″ | 0.34″ | 0.64″ | 3.4″ | 4e-7 |
+
+Astrometric and apparent columns use Horizons' own value of TDB - UT, so they test the positions alone. With COSMOS's
+own time model, every body stays within 0.51″ from 1900 on; the Moon is the worst case.
+
+The five dates from 1985 to 2026 use measured Earth-rotation data. The other eight, before 1973 or after 2027, have none.
+
+The naked eye resolves about 60″.
+
+## Why the differences exist
+
+- **Uranus.** Horizons places the planet using a separate satellite file (`ura184_merged`) that sits up to 8 800 km
+  from the position in its own planetary ephemeris (0.6″ in 1853, 0.09″ today). COSMOS uses the planetary ephemeris.
+- **Jupiter, Saturn, Neptune, Pluto.** DE440s stores the centre of mass of each planet with its moons, not the planet's centre.
+- **Apparent positions.** Horizons uses the IAU 1976/1980 precession and nutation models. COSMOS uses IAU 2006/2000A.
+  The gap grows with distance from the year 2000.
+- **Altitude and azimuth.** From 1973-01-02 to 2027-12-30 COSMOS uses the IERS file finals2000A.all: measured UT1 and polar
+  motion up to 2026-12-24, predictions after that. The rest of the difference is similar in size to the one in apparent
+  positions. Outside those dates COSMOS sets UT1 equal to UTC; they have differed by up to 0.9 s since 1972, which is
+  up to 14″ of sky rotation, and could differ by more if leap seconds are abolished.
+
+## Stars
+
+Hipparcos measured the stars around 1991. COSMOS moves them to the chosen date. The check compares 264 of them with
+the positions Gaia DR3, a different mission, measured for 2016.
+
+| | Median | 95 % within | Largest |
+|---|---|---|---|
+| With each star's motion (263 stars) | 0.03″ | 0.09″ | 0.33″ |
+| Without it | 0.66″ | | 29″ |
+
+- The remaining star, HIP 53947 (magnitude 11.4), is 3.1″ off. Hipparcos flags it as a close pair and gives its parallax
+  as 28 ± 25 mas. It is excluded from the table, not hidden.
+- The sample favours well-behaved single stars (Gaia RUWE below 1.2), and most are faint. Expect more for close pairs.
+- Altitude and azimuth agree with ERFA's own all-in-one routine to 0.000001″ for five stars. Both use the
+  same Earth-rotation data, so the limits described above apply to stars too.
+
+Limits specific to stars:
+
+- 262 stars, four of them visible to the naked eye, have only an approximate position with no motion or distance.
+- Speed towards or away from us is not in the catalogue. Leaving it out costs about 6″ per century for Barnard's Star,
+  the worst case, and about 1″ for naked-eye stars such as 61 Cygni.
+- Distances are withheld unless the parallax is known to better than 20 %.
+- 73 spectral types are marked "comp" and may describe a companion, so the app shows them as uncertain. A few others
+  disagree with the star's colour without being marked, for example Almach ("B8V") and Izar ("A0").
+
+## Brightness, size and phase
+
+Compared with 80 geocentric Horizons values for the Sun, Moon, planets and Pluto. Magnitudes follow Mallama and Hilton (2018).
+
+| | Largest difference |
+|---|---|
+| Magnitude: Neptune, Uranus, Mars | 0.08, 0.08, 0.07 |
+| Magnitude: Pluto | 0.01 |
+| Magnitude: the others | 0.003 |
+| Phase angle | 0.012° |
+
+No magnitude is given for the thinnest crescents of the Moon and Mercury, where the formulas do not hold.
+Refraction moves objects near the horizon but does not flatten the discs of the Sun and Moon.
+
+## Constellations
+
+- The borders are those of Delporte (1930), defined for the equator and equinox of 1875. COSMOS turns a position to that
+  date with ERFA before looking up its constellation. All 451 stars of the IAU's 2022 name list are placed correctly.
+- The 88 areas add up to the whole sky to better than a millionth of a square degree.
+- Borders are drawn as short straight pieces that stay within about 3″ of the curved border.
+
+## Galaxies, nebulae and star clusters
+
+- **Position:** of 14,027 catalogue entries with coordinates, 14,026 lie in the constellation the catalogue names. The
+  exception, Melotte 72, is given as Puppis and lies in Monoceros by the official borders. Messier objects agree with a
+  second list (HEASARC, partly the same origin) within 6′, except seven large open clusters without a sharp centre.
+- **Brightness:** the median difference from that list is 0.08 magnitudes and the largest 1.4 (M76). For 111 globular clusters COSMOS uses
+  Harris, because 37 of OpenNGC's values differed from his by more than 0.4. Implausible values are withheld, not corrected.
+- **Distance from parallax** (324 star clusters): the Hyades, Coma, Praesepe, M7 and NGC 2232 agree with the average of their
+  Hipparcos stars within 2 %. The Pleiades do not (7.36 against 8.35 mas), a known problem of Hipparcos; radio
+  interferometry gives 7.35 mas.
+- **Distance from redshift** (7,717 galaxies): an estimate only. A galaxy's own motion of a few hundred km/s changes it by about 10 % at
+  the nearest distance used, and other values of the Hubble constant by about 5 %. It is given to two digits. Nearer galaxies have no distance.
+- They are treated as fixed. The nearest, the Hyades, moves about 0.1″ a year.
+
+## Telescope pictures
+
+The places stated by the observatories were not good enough, so `Scripts/measure-pictures.swift` finds stars in each original and matches
+them with Gaia DR3 (Hipparcos for the Magellanic Clouds). Every sixth star is kept out of the fit and used as a check.
+
+| | Typical difference | Largest |
+|---|---|---|
+| Hubble pictures | 0.02″ to 0.4″ | 1.4″ |
+| ESO and NOIRLab pictures | 0.1″ to 1.5″ | 4.4″ |
+| Small Magellanic Cloud (6° wide) | 2.2″ | 3.3″ |
+| Large Magellanic Cloud (8° wide) | 8″ | 20″ |
+
+- The two Magellanic Clouds need a curved fit because of their width. The others are placed with a plain linear one.
+- The Cat's Eye Nebula has too few stars for the automatic match. It is placed by its central star and two others, picked by hand, which agree to 0.1″.
+- NGC 1300, the Sculptor Galaxy and Messier 78 rest on 9 to 17 stars, the others on 38 to 297.
+- Colours are the observatories' choice and brightness is stretched. The pictures say nothing about how bright an object looks.
+- The outer 3 % of each picture fades out on the map. The copies are smaller than the originals and otherwise unchanged.
+- The map draws its own stars on top, so bright ones appear twice in the same place. Fast stars have moved since a picture was taken.
+
+## Sky map
+
+- Objects are drawn within 0.1 point of their calculated place, refraction included.
+- Star directions are recalculated when the time shown changes by a tenth of a day; the Earth's rotation is applied to
+  every picture. At one week per second the recalculation lags behind, and by then stars may be shown up to about 0.4″
+  per day of lag from their place, which is not visible.
+
+## 3D solar system
+
+Compared with 126 values from JPL Horizons, 1905 to 2090. `Scripts/test.sh --filter SolarSystemState` repeats it offline.
+
+| Quantity | Largest difference |
+|---|---|
+| Position relative to the Sun | 10 m |
+| Point of the surface that faces the observer | Jupiter 0.015°, Saturn 0.012°, Neptune 0.007°, the others below 0.005° |
+| Direction of the pole | 0.003° (Moon), 0.002° (Jupiter), the others below 0.001° |
+
+- Jupiter's small periodic terms are left out. Horizons uses a different lunar frame.
+- For the giant planets the rotation is that of the interior. Clouds move at other speeds.
+- From Mars outwards the position is the centre of mass of planet and moons. For Pluto that is about 2,100 km from its centre.
+- Orbits are sampled at 720 points over one period around the date shown, so between points a line cuts the curve by at most
+  about a hundred-thousandth of its size. Their ends do not meet exactly, because the planets disturb each other.
+- The Moon's shadow on Earth ignores the time light takes from the Moon, which shifts it by about
+  38 km: in those 1.3 seconds both bodies move on around the Sun at 30 km/s.
+
+### Surface maps
+
+Tests look straight down at known places and check the colour that is drawn there:
+
+| Body | Places |
+|---|---|
+| Earth | Sahara, Amazon, central Australia, Greenland, Pacific |
+| Moon | Mare Crisium, Mare Moscoviense, Tycho |
+| Mars | Syrtis Major, Arabia, Hellas |
+| Jupiter | The Great Red Spot at 48° west, as in NASA's version with a grid |
+| Pluto | Sputnik Planitia, Belton Regio, the area never photographed |
+
+This rules out mirrored or shifted maps, but not errors of a degree or two.
+
+- The maps are pictures of a date, not live. Jupiter's clouds are those of December 2000 and turn with the interior.
+- They are pictures of colour, not of height: mountains cast no shadows. Mars and Pluto have some shading from the original pictures.
+- The blue haze over Earth is a simple approximation chosen by eye. Clouds and city lights are not shown.
+
+## Spaceship
+
+- **True:** places, distances, speed, travel time and time on board of scientific journeys. Planets move while the ship flies, and it meets
+  them where they will be.
+- **Left out:** gravity, the time to speed up and brake, and how the sky would look close to light speed. Routes are straight, with a small
+  bend where a body is in the way. Real spacecraft take curved paths that last much longer.
+- **Not possible:** no engine that exists could make these journeys. The fastest spacecraft, Parker Solar Probe, reached 192 km/s by falling
+  towards the Sun. Voyager 1 leaves the Sun at 17.0 km/s.
+- **Proxima Centauri:** place, distance (4.2465 ± 0.0003 light-years) and motion from Gaia DR3; radius from interferometry. Its surface and
+  colour are a reconstruction, and its planets are not drawn.
+- **Stars seen from the ship** use Hipparcos distances. These are good nearby and poor beyond some hundred light-years, so star patterns become
+  unreliable there. Stars without a known distance fade out between 20 and 200 light-years from the Sun. Alpha Centauri uses a newer distance
+  (Akeson et al. 2021), because Hipparcos puts its two stars at different distances. Stars do not change with the light's travel time.
+- **Milky Way:** arms measured on the Sun's side (Reid et al. 2019) and continued with the same pitch on the far side, where little is known.
+  Colours, brightness and thickness of the arms are approximate. It is left out near the Sun and fades in between 200 and 2,000 light-years.
+- **Andromeda:** disc, bulge, tilt and rings as published; spiral arms left out. Its distance is known to 1.4 %.
+- **Sagittarius A\*:** the dark disc is √27 times half the horizon radius, for a black hole without spin. The ring is a drawing. The bending of
+  the light of stars behind it, and the stars that circle it, are not shown. Its distance is known to about 0.4 %, or 100 light-years.
+- **Motion of distant places** is a straight line at constant speed, which is ample for the years COSMOS covers. For galaxies it is left out where
+  it is not known.
+- **Cinematic flights** can be faster than light, which nothing can be. Distances and sizes stay true and the view says so.
+
+## Cosmic Science
+
+| Quantity | Calculated | Measured |
+|---|---|---|
+| Dark disc of M87*, without spin | 39.7 µas | ring 42 ± 3 µas |
+| Dark disc of Sagittarius A*, without spin | 53.3 µas | ring 51.8 ± 2.3 µas |
+| Bending at the Sun's edge | 1.75″ | 1.98 ± 0.12″ and 1.61 ± 0.30″ in 1919 |
+| Einstein radius of NGC 6505 from its stars' speeds | 2.3″ (2.1″ to 2.6″) | 2.5″ |
+
+- The glowing ring and the edge of the dark disc are not exactly the same thing; the ring lies at or a little outside the edge.
+- The simulated black hole does not spin, and the observer hovers at a fixed place. Spin would shift and slightly flatten the dark disc.
+- The disc of gas is flat and infinitely thin. Its flux follows Page and Thorne (1974). Its extent (6 to 20 GM/c²), greatest temperature
+  (7,000 K) and opacity are chosen for a clear picture.
+- The lens is a point or a singular isothermal ellipsoid. The amount of light uses a smooth round source, so it is approximate for the spiral.
+- Distances between redshifts use the Planck 2018 values in a flat universe, without radiation.
+- Neutron star: the bending is exact for a star that hardly turns. Real pulsars turn up to 716 times a second, which flattens them slightly and
+  shifts the colour and brightness of their spots. The spots are 14° in radius, opposite each other and evenly bright, without an atmosphere.
+- Pulsar: age, field and power follow the catalogue's usual formulas (a magnet turning in empty space, a moment of inertia of 10³⁸ kg m²) and are
+  rough. For the Crab they give 1,260 years, though its supernova was seen in 1054. Speeds at the equator assume a radius of 12 km.
+- The beams' shape and width are chosen. Only the times at which they reach the observer are calculated. Gravity does not bend them here.
+
+## Limits
+
+- Dates outside 1849-12-26 to 2150-01-22 are refused, not extrapolated.
+- Before 1960, TT - UT1 comes from the Espenak and Meeus polynomials, which differ from Horizons by up to about 3 seconds
+  in the tested dates. The Moon moves about 0.5″ per second.
+- Future leap seconds are unknown, so the current offset is held.
+- The Earth-rotation file is part of the app and does not update itself. Settings > System check shows when it ends.
+  By the end of 2027 its own error estimate reaches 0.025 s, or 0.4″.
+- Refraction assumes a standard atmosphere and is approximate below 10° altitude.
+- A location from macOS may be off by a kilometre or so, which tilts the horizon by about 0.5 arcminute.

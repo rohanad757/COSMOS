@@ -1,0 +1,4 @@
+Star data: Hipparcos and Tycho Catalogues. Credit: ESA. Modified for COSMOS.
+Licence: CC BY-NC 3.0 IGO, https://creativecommons.org/licenses/by-nc/3.0/igo/
+Reduction: van Leeuwen (2007), Astronomy & Astrophysics 474, 653.
+Copies obtained from NASA HEASARC.
