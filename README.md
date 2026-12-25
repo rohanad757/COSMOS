@@ -4,7 +4,7 @@ Your personal universe explorer: a native macOS astronomy app built on real data
 
 **Status: phases 1 to 5 of 9 are built, with the gaps listed in the progress notes. Phase 6 is in progress.** COSMOS shows a sky map of the Sun, Moon, planets and 118,217 stars
 at positions validated against JPL Horizons and Gaia, with the 88 constellations and 12,160 galaxies, nebulae and star clusters. Cosmic Journey shows the solar system in 3D, at true
-sizes and distances, with spacecraft pictures on Earth, the Moon, Mars, Jupiter and Pluto, and a spaceship that also flies to Proxima Centauri, the centre
+sizes and distances, in front of the real Milky Way, with real pictures on every planet except Mercury and Venus, and a spaceship that also flies to Proxima Centauri, the centre
 of the Milky Way and the Andromeda Galaxy.
 See [PROGRESS.md](PROGRESS.md).
 
@@ -31,7 +31,7 @@ The Sky menu has zoom, time and display options too.
 | Zoom | Scroll, pinch, or + and - |
 | Select | Click; Escape clears |
 | Pause or run time | Space |
-| Show or hide orbits, names, latitude and longitude | Solar System > Show |
+| Show or hide orbits, names, faint stars, the Milky Way, latitude and longitude | Solar System > Show |
 
 ## Spaceship controls
 
@@ -97,8 +97,10 @@ Earth rotation: IERS finals2000A, from the US Naval Observatory.
 Sizes, tilts and rotation: IAU Working Group on Cartographic Coordinates and Rotational Elements, 2015 report, as published by NASA/JPL NAIF.
 Saturn's rings: NASA/NSSDCA fact sheet.
 Surface maps: Earth, NASA Earth Observatory (Blue Marble). Moon, NASA's Scientific Visualization Studio. Mars, USGS Astrogeology and NASA Ames.
-Jupiter, NASA/JPL/Space Science Institute. Pluto, NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute
+Jupiter, Saturn, Uranus and Neptune, NASA/ESA Hubble, OPAL programme (PI: Simon, GO13937), STScI, CC BY 4.0, modified for COSMOS. Pluto, NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute
 (see [Resources/Maps/SOURCE.md](Resources/Maps/SOURCE.md)). NASA and USGS do not endorse COSMOS.
+Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Scan of Saturn's rings: NASA/JPL/Space Science Institute
+(see [Resources/Space/SOURCE.md](Resources/Space/SOURCE.md)).
 Stars: Hipparcos and Tycho Catalogues, credit ESA, CC BY-NC 3.0 IGO, modified for COSMOS (see [Resources/Stars/SOURCE.md](Resources/Stars/SOURCE.md)).
 Constellations and star names: Stellarium's team, "Modern (IAU)" sky culture, CC BY-SA 4.0, modified for COSMOS
 (see [Resources/Constellations/SOURCE.md](Resources/Constellations/SOURCE.md)). Star names approved by the IAU Working Group on Star Names.

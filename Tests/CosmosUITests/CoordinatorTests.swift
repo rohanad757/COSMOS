@@ -37,7 +37,7 @@ private let deepSkyFile = kernel.deletingLastPathComponent().deletingLastPathCom
     private let provider = FakeLocationProvider()
 
     private func environment(_ store: any SettingsStore, storage: StorageStatus = .persistent(URL(filePath: "/test"))) -> AppEnvironment {
-        AppEnvironment(settingsStore: store, storage: storage, shaderSource: { "" }, skyShaderSource: { "" }, solarSystemShaderSource: { "" }, scienceShaderSource: { "" }, surfaceMap: { URL(filePath: $0) },
+        AppEnvironment(settingsStore: store, storage: storage, shaderSource: { "" }, skyShaderSource: { "" }, solarSystemShaderSource: { "" }, scienceShaderSource: { "" }, surfaceMap: { URL(filePath: $0) }, spaceFile: { URL(filePath: $0) },
                        ephemeris: { try makeEngine() },
                        starCatalogue: { try StarCatalogue(contentsOf: starFile) },
                        constellations: { try ConstellationCatalogue(contentsOf: constellationFile) },

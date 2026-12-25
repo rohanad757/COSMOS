@@ -11,7 +11,8 @@ struct SolarSystemView: View {
     let coordinator: AppCoordinator
 
     var body: some View {
-        SolarSystemPicture(model: model, shaderSource: coordinator.environment.solarSystemShaderSource, surfaceMap: coordinator.environment.surfaceMap)
+        SolarSystemPicture(model: model, shaderSource: coordinator.environment.solarSystemShaderSource, surfaceMap: coordinator.environment.surfaceMap,
+                           spaceFile: coordinator.environment.spaceFile)
             .overlay(alignment: .topLeading) {
                 if let problem = model.problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).padding(14)
@@ -47,7 +48,7 @@ struct SolarSystemView: View {
             if options.contains(.frameRate) { Text(model.frameReport) }
             Text(model.ship?.showsGalaxies == true
                 ? "Galaxies are scientific reconstructions, not photographs, and far brighter than your eyes would see them."
-                : "Sizes and distances are to scale. Dots mark bodies too small to see.")
+                : "Sizes and distances are to scale. Bodies too small to have a size are points of light.")
             if let ship = model.ship {
                 ShipInstruments(ship: ship, timeRuns: model.clock.rate > 0, timeZone: coordinator.location.timeZone).padding(.top, 6)
             } else {
@@ -80,6 +81,8 @@ struct SolarSystemToggles: View {
 
     var body: some View {
         OptionToggle(coordinator: coordinator, title: "Orbits", option: .orbits)
+        OptionToggle(coordinator: coordinator, title: "Stars Too Faint for the Eye", option: .longExposure)
+        OptionToggle(coordinator: coordinator, title: "Milky Way", option: .milkyWay)
         OptionToggle(coordinator: coordinator, title: "Names", option: .planetLabels)
         OptionToggle(coordinator: coordinator, title: "Latitude and Longitude", option: .surfaceGrid)
         Divider()
@@ -189,6 +192,7 @@ private struct SolarSystemPicture: NSViewRepresentable {
     let model: SolarSystemModel
     let shaderSource: () throws -> String
     let surfaceMap: (String) throws -> URL
+    let spaceFile: (String) throws -> URL
 
     func makeNSView(context: Context) -> SolarSystemMetalView {
         let view = SolarSystemMetalView(model: model)
@@ -198,8 +202,20 @@ private struct SolarSystemPicture: NSViewRepresentable {
             let maps = SurfaceMapStore(context: metal, locate: surfaceMap)
             maps.changed = { [weak model] in model?.requestDraw() }
             maps.failed = { [weak model] name, error in model?.problem = "The surface map “\(name)” could not be opened, so the body is plain. \(error)" }
-            view.start(try SolarSystemRenderer(context: metal, stars: GalaxyDrawing.appearance(of: stars), distances: GalaxyDrawing.distances(of: stars), maps: maps,
-                                               galaxies: GalaxyDrawing.shapes()))
+            let renderer = try SolarSystemRenderer(context: metal, stars: GalaxyDrawing.appearance(of: stars), distances: GalaxyDrawing.distances(of: stars), maps: maps,
+                                               galaxies: GalaxyDrawing.shapes())
+            view.start(renderer)
+            // Without these two files the view still works, so a problem is only reported.
+            let locate = spaceFile
+            Task { [weak model] in
+                do {
+                    renderer.ringScan = try SpaceTextures.ringScan(contentsOf: locate("saturn-rings.png"), context: metal)
+                    renderer.skyMap = try await SpaceTextures.milkyWay(contentsOf: locate("milky-way.astc"), device: metal.device)
+                    model?.requestDraw()
+                } catch {
+                    model?.problem = "The picture of the Milky Way or of Saturn’s rings could not be opened. \(error)"
+                }
+            }
         } catch {
             // Not during the view update that is running now.
             Task { model.problem = "The 3D view could not start. \(error)" }

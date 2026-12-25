@@ -5,7 +5,7 @@ import CosmosRendering
 import Foundation
 import simd
 
-/// Turns positions into one picture. Sizes and distances are never changed; bodies too small to see become dots.
+/// Turns positions into one picture. Sizes and distances are never changed; bodies too small to see become points of light.
 struct SolarSystemSceneBuilder {
     let state: SolarSystemState
     let options: SkyOptions
@@ -34,11 +34,16 @@ struct SolarSystemSceneBuilder {
 
     func scene(orbits: [SolarSystemBody: OrbitPath], time: AstronomicalTime) -> (scene: SolarSystemScene, places: [Place]) {
         var scene = SolarSystemScene(toView: toView, solarRadius: SolarSystemBody.sun.radius)
+        scene.faintestStar = options.contains(.longExposure) ? SolarSystemScene.longExposureLimit : SolarSystemScene.eyeLimit
+        scene.milkyWay = options.contains(.milkyWay) ? 1 - GalaxyDrawing.modelShare(from: eye) : 0
         // From another star the planets would all lie on top of the Sun.
         let bodies = state.bodies.filter { $0.body == .sun || .body($0.body) == selection || simd_length($0.position) / max(simd_length(eye), 1) * focal > 1 }
         scene.bodies = bodies.map(body)
         if showsDistant {
-            scene.bodies += [body(.proximaCentauri, colour: StarColour.linearRGB(colourIndex: 1.807)), blackHole]
+            var proxima = body(.proximaCentauri, colour: StarColour.linearRGB(colourIndex: 1.807))
+            // 11.01 from here, at 4.2465 light-years, in the Hipparcos catalogue.
+            proxima.magnitude = 11.01 + 5 * log10(max(simd_length(proxima.centre), 1) / (4.2465 * DistantPlace.kilometresPerLightYear))
+            scene.bodies += [proxima, blackHole]
             scene.galaxies = GalaxyDrawing.scenes(from: eye, in: state)
             scene.fromSun = eye / DistantPlace.kilometresPerLightYear
             // Stars at unknown distances are mostly remote. They fade out before the ship gets among them.
@@ -50,7 +55,7 @@ struct SolarSystemSceneBuilder {
                 guard let path = orbits[body], let parent = body.parent else { continue }
                 let start = state[parent].position - eye
                 scene.paths.append(.init(points: path.points(through: state, at: time).map { point, age in
-                    SIMD4(SIMD3<Float>(start + point), Float(0.12 + 0.68 * pow(1 - age, 1.6)))
+                    SIMD4(SIMD3<Float>(start + point), Float(0.06 + 0.40 * pow(1 - age, 1.6)))
                 }, colour: body.displayColour * 0.7))
             }
         }
@@ -115,13 +120,18 @@ struct SolarSystemSceneBuilder {
         let body = state.body
         // Only Earth and the Moon come close enough to each other to cast visible shadows.
         let caster: SolarSystemBody? = body == .earth ? .moon : body == .moon ? .earth : nil
-        return SolarSystemScene.Body(
+        var drawn = SolarSystemScene.Body(
             centre: state.position - eye, radius: body.radius, polarRadius: body.polarRadius, toFixed: state.toFixed,
-            colour: body.displayColour, toSun: -state.position,
+            colour: body.measuredColour, toSun: -state.position,
             shadowCaster: caster.map { (self.state[$0].position - state.position, $0.radius) },
             rings: body.rings.map { .init(inner: $0.inner / body.radius, outer: $0.outer / body.radius, opticalDepth: $0.opticalDepth) },
             gridStep: options.contains(.surfaceGrid) ? 30 : nil,
-            surface: body.surfaceMap.map { .init(name: $0.name, centreLongitude: $0.centreLongitude, isPlanetographic: $0.isPlanetographic, hasBlueAir: body == .earth) })
+            surface: body.surfaceMap.map { .init(name: $0.name, centreLongitude: $0.centreLongitude, isPlanetographic: $0.isPlanetographic, hasBlueAir: body == .earth, isRelative: $0.isRelative) })
+        drawn.magnitude = body.visualMagnitude(toSun: -state.position, toObserver: eye - state.position)
+        drawn.limbDarkening = body.limbDarkening
+        drawn.isDusty = body.isDustyAndAirless
+        drawn.ringScan = body.ringScan.map { $0.lowerBound / body.radius ... $0.upperBound / body.radius }
+        return drawn
     }
 
     /// Whether a nearer body covers the middle of this one.

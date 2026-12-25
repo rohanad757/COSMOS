@@ -46,6 +46,31 @@ Cosmic Science, neutron stars and pulsars:
 While the star turns, COSMOS used 6 to 10 % of one CPU core and 150 MB, and 1 to 5 ms of GPU time per picture. Nothing is drawn while the star
 stands still, and only four pictures per second while it is scrolled out of sight. With less motion chosen in macOS it does not start by itself.
 
+### A more realistic Cosmic Journey (2026-12-25)
+
+The user found the view unreal: few stars, black and white. Causes: stars fainter than magnitude 6 were left out, stars were
+flat discs, planet colours were chosen by eye, and the light of the Milky Way was missing.
+
+| Change | How it was checked |
+|---|---|
+| 108,000 catalogue stars instead of 5,000, drawn like points in a photograph | Test: light grows by the right factor with magnitude. Orion, Hyades and Pleiades recognised in test pictures |
+| Planets as points of light with their real brightness | Within 0.12 magnitudes of published photometry for eight planets |
+| Measured colours for the Sun and planets, measured darkening of the edges | Seen in test pictures |
+| Sun's glare, hidden when a planet covers the Sun | Test |
+| Speed | 1.3 ms per picture on the graphics chip, measured off screen |
+
+Then seven files were added (185 MB downloaded, about 45 MB in the app):
+
+| Change | How it was checked |
+|---|---|
+| Milky Way from Gaia's stars, behind everything | Test at known places in the sky. It found that the file was stored upside down, which is fixed |
+| Clouds on Saturn, Uranus and Neptune; newer clouds on Jupiter | Great Red Spot in the right place; the rest seen in test pictures |
+| Ringlets and gaps in Saturn's rings, also in their shadow | Test of known gaps and rings |
+| Speed | 0.9 to 4.8 ms per picture on the graphics chip, measured off screen |
+
+All 267 tests pass. The app is now 149 MB. Not checked: the running app, because the user's own copy was open.
+Still missing: clouds on Earth, surfaces of Mercury and Venus, other planets' moons.
+
 ### Not done
 
 - **Not tried in the running app:** the pictures, the details panel, its larger view and links, and the drawing speed. The Mac was in use. In
@@ -105,7 +130,7 @@ Flight out of the Milky Way: 56 to 61 frames per second, up to 5.6 ms GPU per fr
 
 ## Phase 4: 3D Solar System (2026-12-25)
 
-The Sun, planets, Pluto and the Moon in 3D, under Cosmic Journey. Earth, the Moon, Mars, Jupiter and Pluto show pictures
+The Sun, planets, Pluto and the Moon in 3D, under Cosmic Journey. Every body but the Sun, Mercury and Venus shows pictures
 taken by spacecraft.
 
 ### Done and checked
@@ -134,18 +159,18 @@ window is visible. A long measurement with the window in view is still to be don
 
 ### Outstanding in phase 4
 
-- Maps of Mercury, Venus, Saturn, Uranus and Neptune: none found that is both real and free to use (see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
+- Maps of Mercury: only in exaggerated colours or as a 4.2 GB file. Venus: none in visible light.
 - Moons other than ours: the ephemeris file does not contain them.
 
 ### Known limits
 
-- The Sun, Mercury, Venus, Saturn, Uranus and Neptune are plain balls in approximate colours chosen by eye.
-- Maps are pictures of a date: Earth in August 2004 without clouds, Jupiter's clouds in December 2000. Very close up they become blurred.
+- The Sun, Mercury and Venus have no surface detail. Their colours are measured (see [docs/ACCURACY.md](docs/ACCURACY.md)).
+- Maps are pictures of a date: Earth in August 2004 without clouds, the giant planets' clouds in 2025 and 2026. Very close up they become blurred.
 - Saturn's rings are a reconstruction: measured edges, one typical density each. The faint rings of the other giants are left out.
 - Positions are for one instant everywhere, not as seen from Earth. Mars and beyond are drawn at the centre of mass of planet and moons;
   only for Pluto is that visible (about 2,100 km off).
 - Night sides are drawn slightly brighter than they are, and sunlight does not get weaker with distance.
-- Bodies too small to see are dots of a fixed size. The view says so.
+- Bodies too small to see are points of light as bright as they would look, but never too faint to be found. The view says so.
 
 ### Not checked
 

@@ -1,7 +1,8 @@
 import CosmosAstronomy
+import CosmosRendering
 
 extension SolarSystemBody {
-    /// Approximate overall colours, chosen by eye. They are not measurements.
+    /// Approximate overall colours, chosen by eye so that they can be told apart. For orbits and for the sky map's dots.
     var displayColour: SIMD3<Float> {
         switch self {
         case .sun: SIMD3(1, 0.93, 0.78)
@@ -17,4 +18,16 @@ extension SolarSystemBody {
         case .pluto: SIMD3(0.80, 0.70, 0.58)
         }
     }
+
+    /// The colour from measurements, as linear RGB with the largest component at 1: sunlight, reflected in three wide bands.
+    /// Three bands are not a full spectrum, so this is close to what an eye would see but not exact.
+    var measuredColour: SIMD3<Float> {
+        guard let albedo = geometricAlbedo else { return Self.sunlight }
+        // The bands compare with sunlight, so a grey body would have the colour of the Sun, which looks white in space.
+        let colour = SIMD3(Float(albedo.red), Float(albedo.visual), Float(albedo.blue))
+        return colour / colour.max()
+    }
+
+    /// The Sun's surface at 5,772 K. In space it is white; it looks yellow only through air.
+    static let sunlight = StarColour.linearRGB(temperature: 5_772)
 }

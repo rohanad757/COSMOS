@@ -74,11 +74,50 @@ private let axes = simd_double3x3(rows: [SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0
         // Two light-years to the left and five ahead: the star stands at 2 / 5 to the right.
         let moved = try picture(from: SIMD3(-2, 0, 5))
         #expect(moved.light(focal * 0.4 , 0) > 150 && moved.light(0, 0) < 20)
-        // Ten times further away it is five magnitudes fainter, too faint to be drawn from a magnitude of 1; ten times nearer it is brighter.
-        #expect(try picture(from: SIMD3(0, 0, -90), magnitude: 1.1).light(0, 0) < 20)
+        // Ten times further away it is five magnitudes fainter, too faint to be drawn from a magnitude of 2; ten times nearer it is brighter.
+        #expect(try picture(from: SIMD3(0, 0, -90), magnitude: 2.1).light(0, 0) < 20)
         #expect(try picture(from: SIMD3(0, 0, 9), magnitude: 8).light(0, 0) > 150 && picture(from: .zero, magnitude: 8).light(0, 0) < 20)
         // Unknown distance: it stays in place and can be faded out.
         #expect(try picture(from: SIMD3(-2, 0, 5), distance: 0).light(0, 0) > 150 && picture(from: SIMD3(-2, 0, 5), distance: 0, unplaced: 0).light(0, 0) < 20)
+    }
+
+    /// Five magnitudes are a factor of 100 in light, until the middle of the star is overexposed.
+    @Test func brighterStarsGiveMoreLight() throws {
+        let context = try MetalContext(shaderSource: String(contentsOf: shader, encoding: .utf8))
+        func total(_ magnitude: Float) throws -> Double {
+            let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, magnitude)])
+            renderer.setDirections([SIMD3(0, 0, 1)])
+            var scene = SolarSystemScene(toView: axes, solarRadius: 695_700)
+            scene.faintestStar = 10
+            return try renderer.render(scene, size: size, scale: 2).pixels.enumerated().reduce(0) { sum, byte in
+                let value = Double(byte.element) / 255
+                return byte.offset % 4 == 1 ? sum + (value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)) : sum
+            }
+        }
+        let faint = try total(9), brighter = try total(7.5), bright = try total(0)
+        #expect(abs(brighter / faint / 3.98 - 1) < 0.15, "\(brighter / faint)")
+        #expect(bright > brighter * 8 && bright < brighter * 600)
+    }
+
+    @Test func theSunsGlareVanishesBehindAPlanet() throws {
+        func scene(moonAt offset: Double) -> SolarSystemScene {
+            var scene = SolarSystemScene(toView: axes, solarRadius: 695_700)
+            var sun = SolarSystemScene.Body(centre: SIMD3(0, 0, 1.5e8), radius: 695_700, polarRadius: 695_700, toFixed: axes, colour: SIMD3(1, 1, 1), toSun: .zero)
+            sun.magnitude = -26.75
+            var moon = planet(at: SIMD3(offset, 0, 100_000), toSun: SIMD3(0, 0, 1.5e8))
+            moon.radius = 3_000
+            moon.polarRadius = 3_000
+            scene.bodies = [sun, moon]
+            return scene
+        }
+        #expect(SolarSystemRenderer.visibleSun(in: scene(moonAt: 20_000)) == 1 && SolarSystemRenderer.visibleSun(in: scene(moonAt: 0)) == 0)
+        #expect((0.3...0.7).contains(SolarSystemRenderer.visibleSun(in: scene(moonAt: 3_000))))
+        let context = try MetalContext(shaderSource: String(contentsOf: shader, encoding: .utf8))
+        let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, 1)])
+        let free = Picture(pixels: try renderer.render(scene(moonAt: 60_000), size: size, scale: 2).pixels)
+        let covered = Picture(pixels: try renderer.render(scene(moonAt: 0), size: size, scale: 2).pixels)
+        #expect(free.light(0, 0) > 240 && free.light(16, 0) > 60 && free.light(16, 0) > free.light(40, 0))
+        #expect(covered.light(0, 0) < 12 && covered.light(24, 0) < 3)
     }
 
     @Test func aBlackHoleIsDarkWithAGlowingRing() throws {

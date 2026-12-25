@@ -22,11 +22,14 @@ public struct SolarSystemScene: Sendable {
         public var isPlanetographic: Bool
         /// Adds a simple blue haze, for Earth.
         public var hasBlueAir: Bool
-        public init(name: String, centreLongitude: Double, isPlanetographic: Bool, hasBlueAir: Bool = false) {
+        /// Holds only how places differ from the body's mean, which is 0.5. The body's colour is applied to it.
+        public var isRelative: Bool
+        public init(name: String, centreLongitude: Double, isPlanetographic: Bool, hasBlueAir: Bool = false, isRelative: Bool = false) {
             self.name = name
             self.centreLongitude = centreLongitude
             self.isPlanetographic = isPlanetographic
             self.hasBlueAir = hasBlueAir
+            self.isRelative = isRelative
         }
     }
 
@@ -39,11 +42,19 @@ public struct SolarSystemScene: Sendable {
         public var toFixed: simd_double3x3
         /// Linear RGB.
         public var colour: SIMD3<Float>
+        /// How bright it looks to the camera while it is too small to have a size. Nil shows a plain dot.
+        public var magnitude: Double?
+        /// How light falls off towards the edge: the exponent of Minnaert's law, 1 for a matt ball.
+        public var limbDarkening = 1.0
+        /// Reflects light as the Moon's dust does.
+        public var isDusty = false
         /// Kilometres to the Sun, on ICRS axes. Zero for the Sun, which shines by itself.
         public var toSun: SIMD3<Double>
         /// A ball that can come between the body and the Sun: kilometres from the body's centre, and its radius.
         public var shadowCaster: (centre: SIMD3<Double>, radius: Double)?
         public var rings: [Ring]
+        /// The radii between which the renderer's scan of the rings applies, in equatorial radii.
+        public var ringScan: ClosedRange<Double>?
         /// Degrees between lines of latitude and longitude, or nil for none.
         public var gridStep: Double?
         /// Drawn as a dark disc with a glowing ring in `colour`. Its radius is that of the dark disc.
@@ -104,9 +115,15 @@ public struct SolarSystemScene: Sendable {
     public var selection: (centre: CGPoint, radius: Double)?
     public var labels: [SkyScene.Label] = []
     public var solarRadius: Double
-    public var faintestStar = 6.0
+    /// About the faintest that an eye can see from a very dark place. Raising it is like a longer exposure.
+    public static let eyeLimit = 6.5
+    /// Close to what the bundled catalogue offers; it is complete only down to 7.3 to 9, depending on the part of the sky.
+    public static let longExposureLimit = 10.0
+    public var faintestStar = Self.eyeLimit
     /// The camera's place in light-years from the Sun. Zero shows the stars as they stand around the Sun.
     public var fromSun = SIMD3<Double>.zero
+    /// 0 to 1: how much of the Milky Way as seen from the solar system shows.
+    public var milkyWay = 0.0
     /// 0 to 1, for stars whose distance is unknown.
     public var unplacedStars = 1.0
     public var galaxies: [Galaxy] = []

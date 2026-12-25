@@ -124,6 +124,9 @@ extension SolarSystemBody {
         }
     }
 
+    /// The radii in kilometres that Resources/Space/saturn-rings.png covers: the C, B and A rings.
+    public var ringScan: ClosedRange<Double>? { self == .saturn ? 74_491...136_770 : nil }
+
     /// Saturn's main rings, from the inside out. The other planets' rings are too thin and dark to show.
     public var rings: [RingBand] {
         // Edges: NASA/NSSDCA Saturnian Rings Fact Sheet. Each ring has one typical value from the range given there; the

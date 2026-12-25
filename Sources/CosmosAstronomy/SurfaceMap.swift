@@ -7,6 +7,8 @@ public struct SurfaceMap: Equatable, Sendable {
     /// Whether latitude is measured from the direction of "up", as on maps of Earth, or from the centre of the body.
     /// The two differ only for flattened bodies.
     public let isPlanetographic: Bool
+    /// Holds only differences from the planet's mean, to which the planet's measured colour is applied.
+    public var isRelative = false
     /// Who took the pictures, when, and what to keep in mind.
     public let description: String
 }
@@ -29,9 +31,25 @@ extension SolarSystemBody {
                 Pictures by NASA’s Viking orbiters, assembled by USGS and NASA Ames. The colours are approximate, and dust and ice have changed since.
                 """)
         case .jupiter:
-            SurfaceMap(name: "jupiter", centreLongitude: 0, isPlanetographic: false, description: """
-                Pictures by NASA’s Cassini, 11 and 12 December 2000. The clouds have moved since then, and so has the Great Red Spot. \
-                The plain area at the south pole was not seen.
+            SurfaceMap(name: "jupiter", centreLongitude: 180, isPlanetographic: true, isRelative: true, description: """
+                Pictures by the Hubble Space Telescope, 11 and 12 December 2025 (OPAL). The clouds have moved since then, and so has the \
+                Great Red Spot. The plain areas at the poles were not seen. The mean colour is measured; differences are a little exaggerated.
+                """)
+        case .saturn:
+            SurfaceMap(name: "saturn", centreLongitude: 180, isPlanetographic: true, isRelative: true, description: """
+                Bright and dark bands from pictures by the Hubble Space Telescope, 14 and 15 September 2026 (OPAL), in the planet’s measured \
+                mean colour. The rings hid a strip at the equator, and the north pole was not seen; both are filled in smoothly. \
+                Rings: a scan in natural colour by NASA’s Cassini, 26 November 2008. How much light they let through is one typical value for each ring.
+                """)
+        case .uranus:
+            SurfaceMap(name: "uranus", centreLongitude: 180, isPlanetographic: true, isRelative: true, description: """
+                How brightness changes with latitude, from pictures by the Hubble Space Telescope, 23 and 24 October 2025 (OPAL), in the planet’s \
+                measured mean colour. The south was not seen and is left plain.
+                """)
+        case .neptune:
+            SurfaceMap(name: "neptune", centreLongitude: 180, isPlanetographic: true, isRelative: true, description: """
+                Bright and dark clouds from pictures by the Hubble Space Telescope, 31 August and 1 September 2026 (OPAL), in the planet’s \
+                measured mean colour. They change within days. The far north was not seen and is left plain.
                 """)
         case .pluto:
             SurfaceMap(name: "pluto", centreLongitude: 180, isPlanetographic: false, description: """

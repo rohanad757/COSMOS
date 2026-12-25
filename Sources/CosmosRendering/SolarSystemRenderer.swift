@@ -7,7 +7,7 @@ import simd
 @MainActor public final class SolarSystemRenderer {
     public static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
     public static let depthFormat = MTLPixelFormat.depth32Float
-    /// Bodies are never drawn smaller than this, in points, so that they can be found. Such dots are not to scale.
+    /// Bodies smaller than this, in points, become points of light, which are not to scale.
     public nonisolated static let dotRadius = 2.5
 
     // These mirror SolarSystem.metal.
@@ -15,11 +15,12 @@ import simd
     private struct GalaxyData { var toDisc: simd_float4x4, camera: SIMD4<Float>, bulge: SIMD4<Float>, heights: SIMD4<Float>, turn: SIMD4<Float> }
     private struct BodyData {
         var toFixed: simd_float4x4
-        var bounds: SIMD4<Float>, centre: SIMD4<Float>, colour: SIMD4<Float>, light: SIMD4<Float>, caster: SIMD4<Float>, shape: SIMD4<Float>, surface: SIMD4<Float>
+        var bounds: SIMD4<Float>, centre: SIMD4<Float>, colour: SIMD4<Float>, light: SIMD4<Float>, caster: SIMD4<Float>, shape: SIMD4<Float>, surface: SIMD4<Float>, scatter: SIMD4<Float>, scan: SIMD4<Float>
     }
+    private struct GlareData { var place: SIMD4<Float>, colour: SIMD4<Float> }
 
     private let context: MetalContext
-    private let stars, bodies, dots, lines, rings, text, blackHoles, galaxies, galaxyLight: any MTLRenderPipelineState
+    private let stars, milkyWay, bodies, dots, glare, lines, rings, text, blackHoles, galaxies, galaxyLight: any MTLRenderPipelineState
     private let writesDepth, testsDepth, ignoresDepth: any MTLDepthStencilState
     private let labels: LabelTextures
     private let maps: SurfaceMapStore?
@@ -30,6 +31,17 @@ import simd
     /// The galaxies of this picture, small.
     private var galaxyPicture: (any MTLTexture)?
     private var directions: (any MTLBuffer)?
+    /// The whole sky without the stars that are drawn one by one, and a scan across Saturn's rings.
+    public var skyMap: (any MTLTexture)?
+    public var ringScan: (any MTLTexture)?
+
+    /// How strongly the Milky Way shows: as strongly as the stars. In the map, light is 0.65 for one square degree with a star
+    /// of magnitude 0, which was measured with 25,000 stars of magnitude 5 to 9; the stored values are 4 times that. A star of
+    /// magnitude 10 gives 0.02 in the middle of a spot of 1.3 square points. A point is 0.055 degrees wide, as in a window of
+    /// 900 points; other windows and zooms keep this value, because the sky does not become brighter in a telescope.
+    /// The factor at the end is a choice, for a band that is easy to see on a screen in a lit room.
+    nonisolated static let skyExposure = 0.02 * pow(10, 0.4 * SolarSystemScene.longExposureLimit) * 1.3 * 0.055 * 0.055 / 0.65 / 4 * skyBoost
+    public nonisolated static let skyBoost = 2.0
     private let starCount: Int
 
     public var device: any MTLDevice { context.device }
@@ -63,14 +75,16 @@ import simd
             return state
         }
         stars = try pipeline("backgroundStar")
+        milkyWay = try pipeline("milkyWay", vertex: "screen")
         bodies = try pipeline("body")
         dots = try pipeline("dot", vertex: "body")
+        glare = try pipeline("glare")
         lines = try pipeline("path")
         rings = try pipeline("selection")
         text = try pipeline("label")
         blackHoles = try pipeline("blackHole", vertex: "body")
-        galaxies = try pipeline("galaxy", format: .rgba16Float, hasDepth: false)
-        galaxyLight = try pipeline("galaxyLight", vertex: "galaxy")
+        galaxies = try pipeline("galaxy", vertex: "screen", format: .rgba16Float, hasDepth: false)
+        galaxyLight = try pipeline("galaxyLight", vertex: "screen")
         writesDepth = try depth(.greaterEqual, writes: true)
         testsDepth = try depth(.greaterEqual, writes: false)
         ignoresDepth = try depth(.always, writes: false)
@@ -106,7 +120,7 @@ import simd
 
     /// `size` is in points, `scale` in pixels per point. The pass needs a depth attachment.
     public func draw(_ scene: SolarSystemScene, size: CGSize, scale: Double, into pass: MTLRenderPassDescriptor, commands: any MTLCommandBuffer) {
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0.0016, green: 0.0025, blue: 0.0062, alpha: 1)
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1) // space between the stars is black
         pass.colorAttachments[0].loadAction = .clear
         pass.depthAttachment.clearDepth = 0
         pass.depthAttachment.loadAction = .clear
@@ -115,12 +129,18 @@ import simd
         let focal = OrbitCamera.focalLength(in: size)
         var uniforms = Uniforms(toView: float4x4(scene.toView),
                                 viewport: SIMD4(Float(size.width * scale), Float(size.height * scale), Float(focal * scale), Float(scale)),
-                                sky: SIMD4(Float(scene.faintestStar), 0, 0, 0), ship: SIMD4(SIMD3<Float>(scene.fromSun), Float(scene.unplacedStars)))
+                                sky: SIMD4(Float(scene.faintestStar), Float(Self.skyExposure * scene.milkyWay), 0, 0), ship: SIMD4(SIMD3<Float>(scene.fromSun), Float(scene.unplacedStars)))
         let galaxies = drawGalaxies(of: scene, uniforms: uniforms, commands: commands)
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
 
+        if let skyMap, scene.milkyWay > 0 {
+            encoder.setDepthStencilState(ignoresDepth)
+            encoder.setRenderPipelineState(milkyWay)
+            encoder.setFragmentTexture(skyMap, index: 0)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        }
         if let directions {
             encoder.setDepthStencilState(ignoresDepth)
             encoder.setRenderPipelineState(stars)
@@ -140,6 +160,8 @@ import simd
         for body in scene.bodies.sorted(by: { simd_length_squared($0.centre) > simd_length_squared($1.centre) }) {
             draw(body, in: scene, size: size, scale: scale, focal: focal, with: encoder)
         }
+        encoder.setDepthStencilState(ignoresDepth)
+        drawGlare(in: scene, size: size, scale: scale, focal: focal, with: encoder)
         encoder.setDepthStencilState(testsDepth)
         encoder.setRenderPipelineState(lines)
         for path in scene.paths where path.points.count > 1 {
@@ -196,6 +218,36 @@ import simd
         return galaxyPicture
     }
 
+    /// The share of the Sun's disc that no other body covers, seen from the camera.
+    public nonisolated static func visibleSun(in scene: SolarSystemScene) -> Double {
+        guard let sun = scene.bodies.first(where: { $0.toSun == .zero && !$0.isBlackHole }) else { return 0 }
+        let far = simd_length(sun.centre), direction = sun.centre / far, size = sun.radius / far
+        return scene.bodies.reduce(1) { least, body in
+            let near = simd_length(body.centre)
+            guard body.toSun != .zero, near < far, near > 0 else { return least }
+            let apart = 2 * asin(min(1, simd_distance(body.centre / near, direction) / 2)), ball = asin(min(1, body.radius / near))
+            // Close enough for glare: the covered share grows evenly while the edge crosses the disc.
+            return min(least, min(1, max(0, (apart - ball + size) / (2 * size))))
+        }
+    }
+
+    /// The Sun outshines everything else in the picture, and its light spreads in the camera.
+    private func drawGlare(in scene: SolarSystemScene, size: CGSize, scale: Double, focal: Double, with encoder: any MTLRenderCommandEncoder) {
+        guard let sun = scene.bodies.first(where: { $0.toSun == .zero && !$0.isBlackHole }), sun.magnitude ?? 0 < 0 else { return }
+        let visible = Self.visibleSun(in: scene)
+        guard visible > 0, let point = OrbitCamera.project(scene.toView * sun.centre, in: size) else { return }
+        let far = simd_length(sun.centre), disc = sun.radius / max(far * far - sun.radius * sun.radius, 1).squareRoot() * focal // its outline
+        // The width of a halo that falls off with the cube of the distance grows with the cube root of the brightness.
+        // -26.75 is the Sun seen from Earth.
+        let brightness = pow(10, -0.4 * ((sun.magnitude ?? -26.75) + 26.75)), width = min(26, max(1.2, 9 * cbrt(brightness))) * visible.squareRoot()
+        var data = GlareData(place: SIMD4(Float(point.x), Float(point.y), Float(disc < Self.dotRadius ? 0 : disc), Float(width)) * Float(scale),
+                             colour: SIMD4(sun.colour, Float(visible.squareRoot())))
+        encoder.setRenderPipelineState(glare)
+        encoder.setVertexBytes(&data, length: MemoryLayout<GlareData>.stride, index: 1)
+        encoder.setFragmentBytes(&data, length: MemoryLayout<GlareData>.stride, index: 1)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
     private func draw(_ body: SolarSystemScene.Body, in scene: SolarSystemScene, size: CGSize, scale: Double, focal: Double,
                       with encoder: any MTLRenderCommandEncoder) {
         let view = scene.toView * body.centre, isSun = body.toSun == .zero
@@ -205,11 +257,13 @@ import simd
         if isDot, body.isBlackHole { return } // there is nothing to see from afar
         // Also for bodies out of sight, so that turning the camera does not show them without a map.
         let map = isDot ? nil : body.surface.flatMap { maps?.texture($0.name, pixels: 2 * .pi * drawn * scale) }
-        let reach = isDot ? body.radius : body.radius * max(isSun || body.isBlackHole ? 3 : 1, body.rings.map(\.outer).max() ?? 1)
+        let reach = isDot ? body.radius : body.radius * max(body.isBlackHole ? 3 : body.surface?.hasBlueAir == true ? 1.03 : 1, body.rings.map(\.outer).max() ?? 1)
         guard view.z > 0 || !isDot, let area = OrbitCamera.bounds(ofBallAt: view, radius: reach, in: size) else { return }
         var bounds = area.insetBy(dx: -2, dy: -2)
         if isDot { bounds = CGRect(x: area.midX, y: area.midY, width: 0, height: 0).insetBy(dx: -Self.dotRadius * 6, dy: -Self.dotRadius * 6) }
 
+        // Never so faint that the body could not be found.
+        let exposure = min(4_000, max(3, 0.02 * pow(10, 0.4 * (scene.faintestStar - (body.magnitude ?? scene.faintestStar)))))
         let sunDistance = simd_length(body.toSun)
         let toSun = isSun ? SIMD3<Double>.zero : body.toSun / sunDistance
         let caster = body.shadowCaster
@@ -220,15 +274,18 @@ import simd
             light: SIMD4(SIMD3<Float>(toSun), isSun ? 0 : Float(scene.solarRadius / sunDistance)),
             // Lengths in units of the radius from here on.
             caster: caster.map { SIMD4(SIMD3<Float>($0.centre / body.radius), Float($0.radius / body.radius)) } ?? .zero,
-            shape: SIMD4(Float(body.polarRadius / body.radius), Float(body.gridStep ?? 0), Float(body.rings.count), Float(view.z)),
+            shape: SIMD4(Float(body.polarRadius / body.radius), Float(isDot ? exposure : body.gridStep ?? 0), Float(body.rings.count), Float(view.z)),
             surface: SIMD4(map == nil ? 0 : 1, Float((body.surface?.centreLongitude ?? 0) / 360), body.surface?.isPlanetographic == true ? 1 : 0,
-                           body.surface?.hasBlueAir == true ? 1 : 0))
+                           body.surface?.hasBlueAir == true ? 1 : 0),
+            scatter: SIMD4(Float(body.limbDarkening), body.isDusty ? 1 : 0, body.surface?.isRelative == true ? 1 : 0, 0),
+            scan: body.ringScan.map { SIMD4(Float($0.lowerBound), Float($0.upperBound), ringScan == nil ? 0 : 1, 0) } ?? .zero)
         encoder.setRenderPipelineState(isDot ? dots : body.isBlackHole ? blackHoles : bodies)
         encoder.setVertexBytes(&data, length: MemoryLayout<BodyData>.stride, index: 1)
         encoder.setFragmentBytes(&data, length: MemoryLayout<BodyData>.stride, index: 1)
         var rings = body.rings.map { SIMD4(Float($0.inner), Float($0.outer), Float($0.opticalDepth), 0) }
         if rings.isEmpty { rings = [.zero] }
         encoder.setFragmentTexture(map ?? blank, index: 0)
+        encoder.setFragmentTexture(ringScan ?? blank, index: 1)
         encoder.setFragmentBytes(&rings, length: MemoryLayout<SIMD4<Float>>.stride * rings.count, index: 2)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     }

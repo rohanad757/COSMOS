@@ -20,9 +20,15 @@ public struct SkyOptions: OptionSet, Sendable, Hashable {
     public static let surfaceGrid = SkyOptions(rawValue: 1 << 12)
     public static let telescopePictures = SkyOptions(rawValue: 1 << 13)
 
+    /// Stars fainter than an eye can see, in the 3D solar system.
+    public static let longExposure = SkyOptions(rawValue: 1 << 14)
+
+    /// The glow of the Milky Way in the 3D solar system.
+    public static let milkyWay = SkyOptions(rawValue: 1 << 15)
+
     /// Every option this version has. Saved with the settings, so that a later version can tell "switched off" from "did not exist".
-    public static let all = SkyOptions(rawValue: (1 << 14) - 1)
+    public static let all = SkyOptions(rawValue: (1 << 16) - 1)
 
     public static let standard: SkyOptions = [.ground, .cardinalPoints, .planetLabels, .starNames, .constellationLines, .constellationNames,
-                                            .deepSky, .orbits, .telescopePictures]
+                                            .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay]
 }

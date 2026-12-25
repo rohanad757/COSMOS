@@ -14,6 +14,8 @@ public struct AppEnvironment: Sendable {
     let scienceShaderSource: @Sendable () throws -> String
     /// Where the surface map with a name is.
     let surfaceMap: @Sendable (String) throws -> URL
+    /// The Milky Way and the scan of Saturn's rings, by their full file names.
+    let spaceFile: @Sendable (String) throws -> URL
     let ephemeris: @Sendable () throws -> AstronomyEngine
     let starCatalogue: @Sendable () throws -> StarCatalogue
     let constellations: @Sendable () throws -> ConstellationCatalogue
@@ -31,6 +33,7 @@ public struct AppEnvironment: Sendable {
                 solarSystemShaderSource: @escaping @Sendable () throws -> String,
                 scienceShaderSource: @escaping @Sendable () throws -> String,
                 surfaceMap: @escaping @Sendable (String) throws -> URL,
+                spaceFile: @escaping @Sendable (String) throws -> URL,
                 ephemeris: @escaping @Sendable () throws -> AstronomyEngine,
                 starCatalogue: @escaping @Sendable () throws -> StarCatalogue,
                 constellations: @escaping @Sendable () throws -> ConstellationCatalogue,
@@ -46,6 +49,7 @@ public struct AppEnvironment: Sendable {
         self.solarSystemShaderSource = solarSystemShaderSource
         self.scienceShaderSource = scienceShaderSource
         self.surfaceMap = surfaceMap
+        self.spaceFile = spaceFile
         self.ephemeris = ephemeris
         self.starCatalogue = starCatalogue
         self.constellations = constellations
@@ -66,6 +70,7 @@ public struct AppEnvironment: Sendable {
             solarSystemShaderSource: { try String(contentsOf: resource("SolarSystem", "metal", in: "Shaders"), encoding: .utf8) },
             scienceShaderSource: { try ["Science", "ScienceStars"].map { try String(contentsOf: resource($0, "metal", in: "Shaders"), encoding: .utf8) }.joined() },
             surfaceMap: { try resource($0, "jpg", in: "Maps") },
+            spaceFile: { try resource(($0 as NSString).deletingPathExtension, ($0 as NSString).pathExtension, in: "Space") },
             ephemeris: {
                 AstronomyEngine(kernel: try SPKKernel(contentsOf: resource("de440s", "bsp", in: "Ephemeris")),
                                 earthOrientation: try EarthOrientationTable(contentsOf: resource("finals2000A", "all", in: "EarthOrientation")))

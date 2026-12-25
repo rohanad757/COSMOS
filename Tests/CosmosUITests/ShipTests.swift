@@ -251,6 +251,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
         let stars = try catalogue.get().stars
         let maps = SurfaceMapStore(context: context) { resources.appending(path: "Maps/\($0).jpg") }
         let renderer = try SolarSystemRenderer(context: context, stars: GalaxyDrawing.appearance(of: stars), distances: GalaxyDrawing.distances(of: stars), maps: maps, galaxies: GalaxyDrawing.shapes())
+        try await SolarSystemTests.addSpaceTextures(to: renderer, context: context)
         _ = try model.scene(size: size, now: start)
         await model.finishRefreshing()
         renderer.setDirections(model.stars)
@@ -350,6 +351,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
         let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
         let stars = try catalogue.get().stars
         let renderer = try SolarSystemRenderer(context: context, stars: GalaxyDrawing.appearance(of: stars), distances: GalaxyDrawing.distances(of: stars), galaxies: GalaxyDrawing.shapes())
+        try await SolarSystemTests.addSpaceTextures(to: renderer, context: context)
         let folder = ProcessInfo.processInfo.environment["COSMOS_SNAPSHOTS"].map { URL(filePath: $0) }
         for (place, middle) in [(DistantPlace.proximaCentauri, 0.0), (.sagittariusA, 0.55), (.milkyWay, 0), (.andromeda, 0.8)] {
             let model = try model(), start = Date.now

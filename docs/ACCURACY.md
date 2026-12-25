@@ -141,6 +141,37 @@ Compared with 126 values from JPL Horizons, 1905 to 2090. `Scripts/test.sh --fil
 - The Moon's shadow on Earth ignores the time light takes from the Moon, which shifts it by about
   38 km: in those 1.3 seconds both bodies move on around the Sun at 30 km/s.
 
+### Light and colour
+
+The view imitates a camera, so brightness and colour follow measurements, but the exposure is a choice.
+
+- Stars: the 108,000 catalogue stars down to magnitude 10, by magnitude and B-V colour. Five magnitudes are a factor of 100 in light until the
+  middle of a star is overexposed. The faintest shown is magnitude 10, or 6.5 with "Stars Too Faint for the Eye" switched off.
+  The catalogue is complete only to 7.3 to 9, so the faint end is thinner than the real sky.
+- The Milky Way is NASA's map of the light of 1.7 billion stars measured by Gaia, plus the brighter stars that Hipparcos lacks.
+  - Position: 3,877 stars of magnitude 5 to 6.5 in the map's twin lie within a hundredth of a pixel (0.001°) of their catalogue places.
+    A test checks the Galactic Centre, the dark Coalsack and both Magellanic Clouds.
+  - Brightness: tied to the stars through the map's own stars of magnitude 5 to 9, then doubled by choice so the band shows on a screen.
+  - Colours are those of NASA's map, which were balanced by eye. About a quarter of Gaia's stars had no colour and count as white.
+  - Glowing gas and other galaxies such as Andromeda are not in it, because it is made of stars only.
+  - It is right as seen from the solar system and its neighbours. Between 200 and 2,000 light-years out it gives way to the galaxy model.
+- No camera could record faint stars and a sunlit planet or the Sun in one exposure. Showing them together is a choice.
+- Planets too small to have a size are points as bright as they would look from the camera. Tested against photometry
+  (Mallama et al. 2017, table 3) for a fully lit planet: within 0.12 magnitudes. Seen from the side they are treated as matt
+  balls. Saturn's rings are left out of its brightness. No planet is ever drawn too faint to be found.
+- Colours of planets without a map come from measured blue, green and red albedos (the same paper, table 7). The blue and red
+  values of the Moon and Pluto are estimates; both have maps, so this only affects them as points.
+- Giant planets darken towards the edge as measured in green light by Hubble's OPAL programme. The Moon and Mercury use a law
+  for lunar dust (McEwen, as in the USGS program ISIS).
+- The Sun is white, the colour of its 5,772 K surface. Its glare is a visual effect; it vanishes when a planet covers the Sun.
+- Jupiter, Saturn, Uranus and Neptune: the clouds are Hubble's, the mean colour is measured. The files' numbers are taken as proportional
+  to light, which fits the limb correction described for them; their contrast is slightly raised. For all but Jupiter only the brightness
+  is used, because the colours in the files are far from natural. Areas that Hubble did not see are filled in smoothly.
+- Saturn's rings: colour and fine structure from one Cassini scan. Its scale was fitted to seven gaps and edges with published radii; the
+  Maxwell, Huygens, Laplace and Encke gaps then agree to about 50 km. The scan was taken at low angles; other angles are calculated from one
+  typical optical depth for each ring, so how much light passes is simplified. The F ring is not shown.
+- Earth's air and its thin rim are a simple approximation.
+
 ### Surface maps
 
 Tests look straight down at known places and check the colour that is drawn there:
@@ -150,12 +181,12 @@ Tests look straight down at known places and check the colour that is drawn ther
 | Earth | Sahara, Amazon, central Australia, Greenland, Pacific |
 | Moon | Mare Crisium, Mare Moscoviense, Tycho |
 | Mars | Syrtis Major, Arabia, Hellas |
-| Jupiter | The Great Red Spot at 48° west, as in NASA's version with a grid |
+| Jupiter | The Great Red Spot at 322° west, near where its drift puts it in December 2025 |
 | Pluto | Sputnik Planitia, Belton Regio, the area never photographed |
 
 This rules out mirrored or shifted maps, but not errors of a degree or two.
 
-- The maps are pictures of a date, not live. Jupiter's clouds are those of December 2000 and turn with the interior.
+- The maps are pictures of a date, not live. The giant planets' clouds are those of 2025 and 2026 and turn with the interior.
 - They are pictures of colour, not of height: mountains cast no shadows. Mars and Pluto have some shading from the original pictures.
 - The blue haze over Earth is a simple approximation chosen by eye. Clouds and city lights are not shown.
 

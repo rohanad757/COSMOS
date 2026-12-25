@@ -128,6 +128,24 @@ Without a suitable map for now, and therefore staying plain:
 Alternative: Solar System Scope textures cover more bodies (CC BY 4.0, read on Wikimedia Commons; 1 to 15 MB each, up to 8192 x 4096).
 Their own page could not be read, so how far they were retouched is unknown.
 
+## Realistic sky and planets (2026-12-25, downloaded and in use)
+
+| File | From | Size | Notes |
+|---|---|---|---|
+| `milkyway_2020_8k.exr` | [NASA Scientific Visualization Studio 4851](https://svs.gsfc.nasa.gov/4851/) | 137.3 MB | All sky on ICRF axes, made from Gaia DR2, without Hipparcos and Tycho stars. 1.7 billion stars in the whole set. Colours balanced by eye; stars without colour are white |
+| `hiptyc_2020_4k.exr` | same | 21.3 MB | The brighter stars. Needed for those between about magnitude 8 and 11.5 that are not in Hipparcos |
+| Jupiter 2025a, F395N-F502N-F631N `globalmap.tif` | [Hubble OPAL](https://archive.stsci.edu/hlsp/opal) | 19.4 MB | December 2025. It covers both hemispheres; the notes say 0° to 90° |
+| Saturn 2026a, same filters | same | 4.9 MB | September 2026. Moons can be visible |
+| Uranus 2025a, F657N-F547M-F467M | same | 0.8 MB | October 2025 |
+| Neptune 2026a, same filters | same | 0.8 MB | August 2026 |
+| `PIA11142.jpg` | [NASA Photojournal](https://photojournal.jpl.nasa.gov/catalog/PIA11142) | 0.7 MB | Scan across the sunlit side of Saturn's rings in natural colour, Cassini |
+
+- NASA material is generally free to use with credit. The archive's [terms](https://archive.stsci.edu/publishing/data-use) are CC BY 4.0 for
+  products such as OPAL. Its notes ask for a fixed acknowledgement (NASA/ESA HST, OPAL, PI Simon, GO13937, doi 10.17909/T9G593).
+- OPAL colours have slightly raised contrast.
+- How the files were changed: [maps](../Resources/Maps/SOURCE.md), [Milky Way and rings](../Resources/Space/SOURCE.md).
+- Daily pictures of Earth with clouds exist (NASA GIBS), but need an internet connection.
+
 ## Spacecraft speeds (2026-12-25)
 
 | Value | Source |

@@ -23,11 +23,17 @@ enum GalaxyDrawing {
         }
     }
 
+    /// 0 to 1: how much the models show. Near the Sun the real picture of the Milky Way takes their place; it is only right
+    /// for as long as the ship is much closer to the Sun than most of the stars in it.
+    static func modelShare(from eye: SIMD3<Double>) -> Double {
+        let share = min(1, max(0, log10(max(simd_length(eye) / DistantPlace.kilometresPerLightYear, 1) / 200)))
+        return share * share * (3 - 2 * share)
+    }
+
     /// The galaxies as seen from `eye`, in kilometres from the Sun. Near the Sun they are left out: from inside, a smooth
     /// model does not look like the real Milky Way.
     static func scenes(from eye: SIMD3<Double>, in state: SolarSystemState) -> [SolarSystemScene.Galaxy] {
-        let away = simd_length(eye) / DistantPlace.kilometresPerLightYear
-        let share = min(1, max(0, log10(max(away, 1) / 200))), opacity = share * share * (3 - 2 * share)
+        let opacity = modelShare(from: eye)
         guard opacity > 0 else { return [] }
         let cameras = models.map { $0.toDisc * (eye - state.position(of: .distant($0.place))) / (1_000 * DistantPlace.kilometresPerParsec) }
         // Like an eye, the picture adapts to the brightest surroundings. Otherwise the inside of a galaxy would be white.

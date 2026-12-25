@@ -1,7 +1,7 @@
 // Makes the app's surface maps from the original downloads. See Resources/Maps/SOURCE.md.
-// Usage: swift Scripts/prepare-surface-maps.swift <folder with the five originals> <output folder>
+// Usage: swift Scripts/prepare-surface-maps.swift <folder with the four originals> <output folder>
 //
-// Earth and Jupiter are copied unchanged. The Moon is only converted to JPEG. Mars is made smaller, because its original is
+// The giant planets are made by prepare-deep-sky-and-giants.swift. Earth is copied unchanged. The Moon is only converted to JPEG. Mars is made smaller, because its original is
 // wider than a GPU texture can be. In Pluto's map, black means "never photographed" and becomes flat grey.
 import CoreGraphics
 import Foundation
@@ -26,7 +26,7 @@ func save(_ context: CGContext, as name: String, quality: Double) {
     guard CGImageDestinationFinalize(destination) else { fatalError("could not write \(name)") }
 }
 
-for (original, name) in [("world.200408.3x5400x2700.jpg", "earth.jpg"), ("PIA07782.jpg", "jupiter.jpg")] {
+for (original, name) in [("world.200408.3x5400x2700.jpg", "earth.jpg")] {
     try? FileManager.default.removeItem(at: output.appending(path: name))
     try FileManager.default.copyItem(at: input.appending(path: original).resolvingSymlinksInPath(), to: output.appending(path: name))
 }

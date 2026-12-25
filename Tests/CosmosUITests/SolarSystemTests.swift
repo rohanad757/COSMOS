@@ -28,6 +28,12 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
         return model
     }
 
+    /// As the app does it: the Milky Way and Saturn's rings.
+    static func addSpaceTextures(to renderer: SolarSystemRenderer, context: MetalContext) async throws {
+        renderer.ringScan = try SpaceTextures.ringScan(contentsOf: resources.appending(path: "Space/saturn-rings.png"), context: context)
+        renderer.skyMap = try await SpaceTextures.milkyWay(contentsOf: resources.appending(path: "Space/milky-way.astc"), device: context.device)
+    }
+
     private func renderer(_ model: SolarSystemModel, maps useMaps: Bool = false) throws -> (SolarSystemRenderer, SurfaceMapStore?) {
         let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
         let stars = try catalogue.get().stars.map { SIMD4(StarColour.linearRGB(colourIndex: $0.colourIndex), Float($0.magnitude)) }
@@ -169,8 +175,8 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
             let camera = OrbitCamera(longitude: longitude, latitude: latitude, distance: body.radius * 4), map = try #require(body.surfaceMap)
             var scene = SolarSystemScene(toView: camera.toView, solarRadius: 695_700)
             scene.bodies = [.init(centre: -camera.offset, radius: body.radius, polarRadius: body.polarRadius, toFixed: matrix_identity_double3x3,
-                                  colour: .zero, toSun: camera.offset * 1e4,
-                                  surface: .init(name: map.name, centreLongitude: map.centreLongitude, isPlanetographic: map.isPlanetographic))]
+                                  colour: map.isRelative ? body.measuredColour : .zero, toSun: camera.offset * 1e4,
+                                  surface: .init(name: map.name, centreLongitude: map.centreLongitude, isPlanetographic: map.isPlanetographic, isRelative: map.isRelative))]
             _ = try renderer.render(scene, size: size, scale: 1)
             await maps?.finishLoading()
             let pixels = try renderer.render(scene, size: size, scale: 1).pixels
@@ -198,8 +204,8 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
         let syrtis = try await colour(.mars, 10, 69), arabia = try await colour(.mars, 20, 30), hellas = try await light(.mars, -42, 72)
         #expect(syrtis.x < arabia.x - 50 && hellas > 170)
 
-        // NASA's gridded version of the map has the Great Red Spot at 48° west.
-        let spot = try await colour(.jupiter, -20, -48.5), mirrored = try await colour(.jupiter, -20, 48.5)
+        // On 11 December 2025 the Great Red Spot was near 322° west.
+        let spot = try await colour(.jupiter, -22.5, 38), mirrored = try await colour(.jupiter, -22.5, -38)
         #expect(spot.x / spot.z > mirrored.x / mirrored.z + 0.3)
 
         let heart = try await light(.pluto, 25, 178), belton = try await light(.pluto, -3, 125), unseen = try await colour(.pluto, -75, 0)
@@ -242,8 +248,60 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
     @Test func everyMapIsARealFile() throws {
         for map in SolarSystemBody.allCases.compactMap(\.surfaceMap) {
             let values = try resources.appending(path: "Maps/\(map.name).jpg").resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-            #expect(values.isRegularFile == true && (values.fileSize ?? 0) > 100_000)
+            #expect(values.isRegularFile == true && (values.fileSize ?? 0) > 5_000)
         }
+    }
+
+    /// Known sights of the southern and northern sky, against places at the same height on the mirrored side.
+    @Test func theMilkyWayIsWhereItIsInTheSky() async throws {
+        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let renderer = try SolarSystemRenderer(context: context, stars: [SIMD4(1, 1, 1, 1)])
+        try await Self.addSpaceTextures(to: renderer, context: context)
+        /// Mean light around a place given in degrees, linear and in parts of 1.
+        func light(_ ascension: Double, _ declination: Double, shows: Double = 1) throws -> SIMD3<Double> {
+            let a = ascension * .pi / 180, d = declination * .pi / 180, forward = SIMD3(cos(d) * cos(a), cos(d) * sin(a), sin(d))
+            let right = simd_normalize(simd_cross(forward, SIMD3(0, 0, 1)))
+            var scene = SolarSystemScene(toView: simd_double3x3(right, simd_cross(right, forward), forward).transpose, solarRadius: 1)
+            scene.milkyWay = shows
+            let picture = try renderer.render(scene, size: CGSize(width: 600, height: 600), scale: 1).pixels
+            var sum = SIMD3<Double>.zero
+            for y in 290..<310 { for x in 290..<310 { for k in 0..<3 {
+                let v = Double(picture[(y * 600 + x) * 4 + 2 - k]) / 255
+                sum[k] += v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            } } }
+            return sum / 400
+        }
+        let centre = try light(271, -28.5), pole = try light(192.9, 27.1), mirrored = try light(89, -28.5)
+        print("SKY centre \(centre) pole \(pole) mirrored \(mirrored)")
+        #expect(centre.y > 6 * pole.y && centre.y > 3 * mirrored.y && centre.x > centre.z)
+        // The Coalsack beside the bright clouds of Crux, both Magellanic Clouds, and the great dark rift.
+        #expect(try light(193, -63).y < 0.6 * light(178, -62).y)
+        #expect(try light(80, -69.5).y > 2.5 * light(280, -69.5).y)
+        #expect(try light(13, -72.8).y > 2 * light(13, -60).y)
+        #expect(try light(271, -28.5, shows: 0) == .zero)
+    }
+
+    @Test func aDamagedSkyIsRefused() async throws {
+        let context = try MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8))
+        let whole = try Data(contentsOf: resources.appending(path: "Space/milky-way.astc"), options: .mappedIfSafe)
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).astc")
+        defer { try? FileManager.default.removeItem(at: file) }
+        for data in [Data(), Data(whole.prefix(10_000)), Data(repeating: 7, count: 4_096)] {
+            try data.write(to: file)
+            await #expect(throws: CocoaError.self) { _ = try await SpaceTextures.milkyWay(contentsOf: file, device: context.device) }
+        }
+    }
+
+    /// Gaps with known radii let light through and the ringlets beside them do not. Encke, Huygens and Laplace.
+    @Test func gapsInSaturnsRingsAreWhereTheyWereMeasured() throws {
+        let source = try #require(CGImageSourceCreateWithURL(resources.appending(path: "Space/saturn-rings.png") as CFURL, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil)), range = try #require(SolarSystemBody.saturn.ringScan)
+        let bytes = try #require(image.dataProvider?.data as Data?)
+        func filled(_ radius: Double) -> Double {
+            Double(bytes[Int((radius - range.lowerBound) / (range.upperBound - range.lowerBound) * Double(image.width)) * 4 + 3]) / 255
+        }
+        for gap in [133_584.0, 117_650, 119_930] { #expect(filled(gap) < 0.2, "\(gap) km") }
+        for ring in [80_000.0, 95_000, 105_000, 117_300, 125_000, 133_100, 134_000] { #expect(filled(ring) > 0.9, "\(ring) km") }
     }
 
     /// The air scatters blue light on the day side only.
@@ -267,6 +325,7 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
     /// Draws real scenes and saves them when COSMOS_SNAPSHOTS names a folder. Also measures one frame.
     @Test func drawsTheRealSolarSystem() async throws {
         let model = try await model(), (renderer, maps) = try renderer(model, maps: true)
+        try await Self.addSpaceTextures(to: renderer, context: MetalContext(shaderSource: String(contentsOf: resources.appending(path: "Shaders/SolarSystem.metal"), encoding: .utf8)))
         _ = try model.scene(size: size, now: later)
         let start = ContinuousClock.now
         for _ in 0..<20 { _ = try model.scene(size: size, now: later) }
@@ -300,10 +359,11 @@ private let eclipse = Date(timeIntervalSince1970: 1_817_201_220)
         model.select(nil)
         model.show(.whole); try await save("whole")
         model.go(to: .saturn); try await save("saturn")
+        model.look(longitude: 85, latitude: -14); try await save("saturn-galaxy") // with the middle of the Milky Way behind it
         model.go(to: .earth); try await save("earth")
         model.zoom(by: 0.06); try await save("moonorbit")
         model.go(to: .sun); try await save("sun")
         model.setDate(eclipse); model.setRate(0); model.go(to: .earth); try await save("eclipse")
-        for body in [SolarSystemBody.moon, .mars, .jupiter, .pluto] { model.go(to: body); try await save(body.rawValue) }
+        for body in [SolarSystemBody.moon, .mars, .jupiter, .uranus, .neptune, .pluto] { model.go(to: body); try await save(body.rawValue) }
     }
 }

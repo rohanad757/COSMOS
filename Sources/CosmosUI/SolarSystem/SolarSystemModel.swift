@@ -248,7 +248,7 @@ final class SolarSystemModel: TimeControlled {
         rows.append(.init(label: "Equatorial radius", value: "\(number(body.radius, body.radius < 10_000 ? 1 : 0)) km"))
         if body.polarRadius != body.radius { rows.append(.init(label: "Polar radius", value: "\(number(body.polarRadius, body.radius < 10_000 ? 1 : 0)) km")) }
         let note: String? = switch body {
-        case .sun: "The glow around the disc is a visual effect."
+        case .sun: "The glare around the disc is a visual effect: light that spreads in a camera. Stars are shown as in a longer exposure; next to the real Sun a camera would not record them."
         case .saturn: "The rings are a reconstruction: their edges are measured, but each has one typical density. The real rings are far more finely divided."
         case .jupiter, .uranus, .neptune: "The rotation is that of the interior. Clouds move at other speeds. Its thin, dark rings are not shown."
         case .pluto: "Drawn at the centre of mass of Pluto and its moon Charon, about 2,100 km from Pluto’s own centre."
