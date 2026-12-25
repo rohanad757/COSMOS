@@ -17,7 +17,7 @@ import Foundation
             return store
         }
         let stars = model.catalogue.stars.map { SIMD4(StarColour.linearRGB(colourIndex: $0.colourIndex), Float($0.magnitude)) }
-        let renderer = try SkyRenderer(context: metal, stars: stars, pictures: store(512, "picture", files.pictureFile), maps: store(1_024, "surface map", files.surfaceMap))
+        let renderer = try SkyRenderer(context: metal, stars: stars, survey: survey(model, files, metal), maps: store(1_024, "surface map", files.surfaceMap))
 
         func load(_ what: String, _ action: @escaping @MainActor () async throws -> Void) {
             Task { [weak model] in
@@ -52,5 +52,22 @@ import Foundation
             }
         }
         return (renderer, SceneryUpdates(landscape: showLandscape, air: showAir))
+    }
+
+    private static func survey(_ model: SkyMapModel, _ files: AppEnvironment, _ metal: MetalContext) -> SurveyTextures? {
+        let map: SurveyMap
+        do { map = try SurveyMap(contentsOf: files.survey()) } catch {
+            model.problem = "The images of the sky could not be opened. \(error)"
+            return nil
+        }
+        let textures = SurveyTextures(context: metal, builtIn: map.orders) { [weak model, detail = model.surveyDetail] tile in
+            if let image = map.image(tile) { return image }
+            guard let detail else { return nil }
+            let image = await detail.image(order: tile.order, index: tile.index), problem = await detail.problem
+            await MainActor.run { if model?.surveyProblem != problem { model?.surveyProblem = problem } }
+            return image
+        }
+        textures.changed = { [weak model] in model?.requestDraw() }
+        return textures
     }
 }

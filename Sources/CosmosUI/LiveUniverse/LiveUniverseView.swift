@@ -21,6 +21,7 @@ struct LiveUniverseView: View {
                 model.darkness = coordinator.settings.skyDarkness
                 model.place = coordinator.location.place
             }
+            .task(id: coordinator.settings.loadsSurveyDetail) { await model.allowSurveyDetail(coordinator.settings.loadsSurveyDetail) }
             .onChange(of: options) { model.options = $1 }
             .onChange(of: coordinator.settings.landscape) { model.landscape = $1 }
             .onChange(of: coordinator.settings.skyDarkness) { model.darkness = $1 }
@@ -71,7 +72,7 @@ struct SkyControls: View {
                 }
                 Spacer(minLength: 0)
                 if let selection = model.selection {
-                    SkyObjectCard(model: model, planner: planner, object: selection, zone: coordinator.location.timeZone, pictureFile: coordinator.environment.pictureFile)
+                    SkyObjectCard(model: model, planner: planner, object: selection, zone: coordinator.location.timeZone)
                         .id(selection) // measures its height anew
                         .transition(.opacity)
                 }
@@ -107,8 +108,8 @@ struct SkyControls: View {
     }
 
     @ViewBuilder private var credits: some View {
-        if !model.pictureCredits.isEmpty {
-            Text("Telescope picture\(model.pictureCredits.count == 1 ? "" : "s"): \(model.pictureCredits.joined(separator: "; "))")
+        if model.showsSurvey {
+            Text([SkySurvey.credit, model.surveyProblem].compactMap { $0 }.joined(separator: ". "))
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.75))
                 .shadow(color: .black, radius: 3)

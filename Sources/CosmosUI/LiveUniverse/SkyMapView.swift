@@ -56,7 +56,6 @@ final class SkyMetalView: OnDemandMetalView {
         func show(_ directions: SkyDirections) {
             renderer.setDirections(directions.stars)
             renderer.setLines(figures: directions.figures, borders: directions.borders)
-            renderer.setPictureGrids(directions.pictures)
             renderer.setArtGrids(directions.artwork)
         }
         if !model.directions.stars.isEmpty { show(model.directions) }

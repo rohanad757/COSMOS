@@ -18,7 +18,6 @@ enum RealFiles {
     static let constellations = Result { try ConstellationCatalogue(contentsOf: resources.appending(path: "Constellations/constellations.json")) }
     static let stars = Result { try StarCatalogue(contentsOf: resources.appending(path: "Stars/hipparcos.stars")).named(constellations.get().starNames) }
     static let deepSky = Result { try DeepSkyCatalogue(contentsOf: resources.appending(path: "DeepSky/deep-sky.json")) }
-    static let pictures = Result { try PictureCatalogue(contentsOf: resources.appending(path: "Pictures/pictures.json")) }
     static let deepStars = Result { try DeepStarCatalogue(contentsOf: resources.appending(path: "Stars/tycho2.deep")) }
 
     @MainActor static func environment() throws -> AppEnvironment {
@@ -30,10 +29,11 @@ enum RealFiles {
             surfaceMap: { resources.appending(path: "Maps/\($0).jpg") }, spaceFile: { resources.appending(path: "Space/\($0)") },
             ephemeris: { try engine.get() }, starCatalogue: { try stars.get() }, deepStars: { resources.appending(path: "Stars/tycho2.deep") },
             artwork: { resources.appending(path: "Artwork/\($0)") }, landscape: { resources.appending(path: "Landscapes/\($0)") },
-            constellations: { try constellations.get() }, deepSky: { try deepSky.get() }, pictures: { try pictures.get() },
-            pictureFile: { resources.appending(path: "Pictures/\($0).jpg") }, sciencePicture: { resources.appending(path: "Science/\($0).jpg") },
+            constellations: { try constellations.get() }, deepSky: { try deepSky.get() },
+            survey: { resources.appending(path: "Survey/dss2.tiles") }, sciencePicture: { resources.appending(path: "Science/\($0).jpg") },
             makeLocationProvider: { NoLocation() },
-            makeDownloader: { Downloader(store: MemoryDownloads(), transport: NoInternet(), isAllowed: false) })
+            makeDownloader: { Downloader(store: MemoryDownloads(), transport: NoInternet(), isAllowed: false) },
+            makeTileDownloader: { TileDownloader(transport: NoInternet(), folder: nil) })
     }
 }
 

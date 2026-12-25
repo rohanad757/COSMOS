@@ -26,7 +26,8 @@ Checked 2026-12-24. "Verified" means read on the provider's own page or returned
 | Open-Meteo | Weather | Data CC BY 4.0; free API is **non-commercial only** | 600/min, 5 000/hour, 10 000/day | Secondary source |
 | STScI | Imagery | Free to use with credit, except third-party items | Check each image | Verified |
 | ESA images | Imagery | CC BY-SA 3.0 IGO where stated | Check each image | Secondary source |
-| ESA/Hubble, ESA/Webb, ESO, NOIRLab | Telescope pictures | CC BY 4.0 with the full credit shown | In the app: 36 pictures, reduced (none from ESA/Webb) | Verified |
+| Digitized Sky Survey, coloured by CDS | The real sky with nebulae and galaxies | CC BY-NC-SA 4.0, non-commercial | In the app, sharper images online | Verified |
+| ESA/Webb, ESO | Pictures in Cosmic Science | CC BY 4.0 with the full credit shown | In the app: 3 pictures | Verified |
 
 ## Decisions these terms force
 
@@ -176,62 +177,24 @@ Published numbers, entered by hand. Nothing was downloaded.
 | Andromeda: disc and bulge | [Courteau et al. 2011](https://arxiv.org/abs/1106.3564) |
 | Andromeda: rings at 10 and 14 kiloparsecs | [Pagani et al. 1999](https://arxiv.org/abs/astro-ph/9909347), [Barmby et al. 2006](https://arxiv.org/abs/astro-ph/0608593) |
 
-## Telescope pictures (downloaded 2026-12-25)
+## Digitized Sky Survey (2026-12-25, in use)
 
-**Licence:** ESA/Hubble, ESO and NOIRLab each release their pictures under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The full
-credit must be shown with the picture, unchanged, and changes must be stated. None of the 36 pages below states other terms.
-([ESA/Hubble](https://esahubble.org/copyright/), [ESO](https://www.eso.org/public/outreach/copyright/), [NOIRLab](https://noirlab.edu/public/copyright/))
+The real sky in Live Universe: one continuous image instead of single telescope pictures, as the user asked. It replaced 36 pictures from ESA/Hubble, ESO and
+NOIRLab, which are in the project's history up to commit `3ff6b3d`.
 
-**Placement:** each page gives the centre, field of view and angle of its picture, but the centres are often wrong: eleven by more than an
-arcminute, the Eastern Veil Nebula by 22′. COSMOS uses places measured from the stars instead; see [ACCURACY.md](ACCURACY.md).
+| | |
+|---|---|
+| Survey | "DSS colored", [CDS/P/DSS2/color](https://alasky.cds.unistra.fr/DSS/DSSColor), [doi 10.26093/cds/aladin/ht9n-7r](https://doi.org/10.26093/cds/aladin/ht9n-7r) |
+| Made from | Photographic plates of the Palomar Observatory and the UK Schmidt Telescope, 1975 to 1999, scanned by the Space Telescope Science Institute |
+| Built in | All 768 tiles of order 3, 34 MB, unchanged, and orders 1 and 2 made from them; 45 MB together. See [Resources/Survey/SOURCE.md](../Resources/Survey/SOURCE.md) |
+| Loaded while zooming | Orders 4 to 9, 512 × 512 pixels, 30 to 110 KB each, from `alasky.cds.unistra.fr`; approved by the user |
+| Images | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): free with credit for non-profit use, software included ([STScI](https://archive.stsci.edu/dss/copyright.html)) |
+| Tiles | CNRS/Unistra, ODbL 1.0; the source must be named ([CDS](https://cds.unistra.fr/legals/)) |
 
-**Set of 36, 176 MB,** downloaded with the user's approval. COSMOS ships copies reduced to at most 2,048 pixels, 37 MB. Credits, changes and
-checksums are in [Resources/Pictures/SOURCE.md](../Resources/Pictures/SOURCE.md). The table gives what the pages state.
+**Rules kept:** at most 6 requests at once, only for what is on screen; an image is kept (up to 500 MB) and not asked for again; after an error COSMOS pauses, longer each
+time. CDS states no rate limit. It sees the internet address and which tiles are asked for, so which part of the sky is looked at, but no location.
 
-| Object | Picture | Size | Field | Light |
-|---|---|---|---|---|
-| Andromeda Galaxy | [noao-m31](https://noirlab.edu/public/images/noao-m31/) | 5.1 MB | 57.79′ × 58.65′ | Not stated |
-| Triangulum Galaxy | [eso1424a](https://www.eso.org/public/images/eso1424a/) | 3.8 MB | 68.01′ × 57.04′ | Visible |
-| Large Magellanic Cloud | [eso1914a](https://www.eso.org/public/images/eso1914a/) | 8.1 MB | 461.9′ × 515.88′ | Infrared only |
-| Small Magellanic Cloud | [eso1714a](https://www.eso.org/public/images/eso1714a/) | 8.1 MB | 354.37′ × 313.48′ | Infrared only |
-| Whirlpool Galaxy | [heic0506a](https://esahubble.org/images/heic0506a/) | 4.1 MB | 9.56′ × 6.64′ | Visible and near infrared |
-| Pinwheel Galaxy | [heic0602a](https://esahubble.org/images/heic0602a/) | 5.8 MB | 13.2′ × 10.32′ | Visible and near infrared |
-| Messier 81 | [heic0710a](https://esahubble.org/images/heic0710a/) | 6.4 MB | 18.85′ × 12.67′ | Visible and near infrared |
-| Messier 82 | [heic0604a](https://esahubble.org/images/heic0604a/) | 9.7 MB | 7.91′ × 6.17′ | Visible |
-| Sombrero Galaxy | [opo0328a](https://esahubble.org/images/opo0328a/) | 2.3 MB | 9.57′ × 5.36′ | Visible |
-| Messier 83 | [heic1403a](https://esahubble.org/images/heic1403a/) | 12.6 MB | 7.52′ × 4.89′ | Visible and ultraviolet |
-| Sculptor Galaxy | [eso0902a](https://www.eso.org/public/images/eso0902a/) | 1.5 MB | 32.87′ × 29.79′ | Visible and near infrared |
-| Centaurus A | [eso1221a](https://www.eso.org/public/images/eso1221a/) | 3.4 MB | 33.87′ × 33.12′ | Visible |
-| NGC 1300 | [opo0501a](https://esahubble.org/images/opo0501a/) | 3.8 MB | 5.54′ × 3.16′ | Visible and near infrared |
-| Antennae Galaxies | [heic0615a](https://esahubble.org/images/heic0615a/) | 6.2 MB | 3.27′ × 3.25′ | Visible and near infrared |
-| Leo Triplet | [eso1126a](https://www.eso.org/public/images/eso1126a/) | 2.5 MB | 51.72′ × 41.86′ | Visible and near infrared |
-| Orion Nebula | [eso1723a](https://www.eso.org/public/images/eso1723a/) | 2.0 MB | 59.95′ × 46.56′ | Visible |
-| Lagoon Nebula | [eso0936a](https://www.eso.org/public/images/eso0936a/) | 4.1 MB | 93.49′ × 62.61′ | Visible |
-| Trifid Nebula | [eso0930a](https://www.eso.org/public/images/eso0930a/) | 1.8 MB | 13.89′ × 22.82′ | Visible |
-| Eagle Nebula | [eso0926a](https://www.eso.org/public/images/eso0926a/) | 4.1 MB | 32.08′ × 32.08′ | Visible |
-| Omega Nebula | [eso1119a](https://www.eso.org/public/images/eso1119a/) | 7.6 MB | 53.4′ × 53.4′ | Visible and near infrared |
-| Carina Nebula | [eso0905a](https://www.eso.org/public/images/eso0905a/) | 3.1 MB | 33.37′ × 33.09′ | Visible and ultraviolet |
-| Helix Nebula | [eso0907a](https://www.eso.org/public/images/eso0907a/) | 2.2 MB | 28.02′ × 25.94′ | Visible |
-| Ring Nebula | [heic1310a](https://esahubble.org/images/heic1310a/) | 3.2 MB | 2.1′ × 2.1′ | Visible |
-| Dumbbell Nebula | [eso9846a](https://www.eso.org/public/images/eso9846a/) | 1.8 MB | 6.76′ × 6.82′ | Visible |
-| Crab Nebula | [heic0515a](https://esahubble.org/images/heic0515a/) | 6.5 MB | 6.41′ × 6.41′ | Visible |
-| Cat's Eye Nebula | [heic0414a](https://esahubble.org/images/heic0414a/) | 0.4 MB | 1.17′ × 1.17′ | Visible |
-| Butterfly Nebula | [heic0910h](https://esahubble.org/images/heic0910h/) | 3.6 MB | 2.35′ × 2.74′ | Visible and ultraviolet |
-| Messier 78 | [eso1105a](https://www.eso.org/public/images/eso1105a/) | 3.5 MB | 34.43′ × 33.36′ | Visible |
-| Horsehead Nebula | [eso0202a](https://www.eso.org/public/images/eso0202a/) | 7.0 MB | 6.53′ × 6.72′ | Visible |
-| Tarantula Nebula | [eso1816a](https://www.eso.org/public/images/eso1816a/) | 11.0 MB | 59.41′ × 59.64′ | Visible |
-| Eastern Veil Nebula | [noao-ngc6992](https://noirlab.edu/public/images/noao-ngc6992/) | 7.5 MB | 58.03′ × 57.25′ | Not stated |
-| Omega Centauri | [eso0844a](https://www.eso.org/public/images/eso0844a/) | 6.9 MB | 31.88′ × 29.99′ | Visible and near infrared |
-| 47 Tucanae | [eso1302a](https://www.eso.org/public/images/eso1302a/) | 6.1 MB | 46.89′ × 46.89′ | Infrared only |
-| Messier 4 | [eso1235a](https://www.eso.org/public/images/eso1235a/) | 6.6 MB | 31.68′ × 30.61′ | Visible and near infrared |
-| Pleiades | [noao-m45](https://noirlab.edu/public/images/noao-m45/) | 3.1 MB | 68.68′ × 50.13′ | Not stated |
-| Jewel Box | [eso0940a](https://www.eso.org/public/images/eso0940a/) | 0.6 MB | 6.54′ × 6.56′ | Visible |
-
-- Colours are assigned to filters by the observatories. They are not what an eye would see, most of all in the infrared pictures.
-- Some frames show only part of their object, for example the Carina Nebula and the Whirlpool Galaxy's faint outskirts.
-- Left out: the Rosette Nebula (the catalogued position lies on the edge of the frame, so its stated place needs checking), and the centres of
-  Messier 13, 15, 74 and 106, the Bubble Nebula and NGC 2264, which show a small part, are large files, or are badly centred.
-- Pictures from ESA/Webb are also CC BY 4.0. They are infrared and show small fields, so they suit Cosmic Science better than the sky map.
+Also considered: the Gaia DR3 colour map (stars only; nebulae do not show), PanSTARRS (78 % of the sky), Mellinger (all rights reserved), Finkbeiner's hydrogen map (too coarse).
 
 ## Space Missions (2026-12-25, in use)
 

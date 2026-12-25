@@ -27,14 +27,14 @@ public struct AppEnvironment: Sendable {
     let landscape: @Sendable (String) throws -> URL
     let constellations: @Sendable () throws -> ConstellationCatalogue
     let deepSky: @Sendable () throws -> DeepSkyCatalogue
-    let pictures: @Sendable () throws -> PictureCatalogue
-    /// Where the telescope picture with a name is.
-    let pictureFile: @Sendable (String) throws -> URL
+    /// Where the built-in images of the whole sky are.
+    let survey: @Sendable () throws -> URL
     /// Where the picture for Cosmic Science with a name is.
     let sciencePicture: @Sendable (String) throws -> URL
     let makeLocationProvider: @MainActor @Sendable () -> any LocationProvider
-    /// The only part of the app that uses the internet.
+    /// The only two parts of the app that use the internet: for Space Missions, and for sharper images in Live Universe.
     let makeDownloader: @Sendable () -> Downloader
+    let makeTileDownloader: @Sendable () -> TileDownloader
 
     public init(settingsStore: any SettingsStore, storage: StorageStatus,
                 shaderSource: @escaping @Sendable () throws -> String,
@@ -50,11 +50,11 @@ public struct AppEnvironment: Sendable {
                 landscape: @escaping @Sendable (String) throws -> URL,
                 constellations: @escaping @Sendable () throws -> ConstellationCatalogue,
                 deepSky: @escaping @Sendable () throws -> DeepSkyCatalogue,
-                pictures: @escaping @Sendable () throws -> PictureCatalogue,
-                pictureFile: @escaping @Sendable (String) throws -> URL,
+                survey: @escaping @Sendable () throws -> URL,
                 sciencePicture: @escaping @Sendable (String) throws -> URL,
                 makeLocationProvider: @escaping @MainActor @Sendable () -> any LocationProvider,
-                makeDownloader: @escaping @Sendable () -> Downloader) {
+                makeDownloader: @escaping @Sendable () -> Downloader,
+                makeTileDownloader: @escaping @Sendable () -> TileDownloader) {
         self.settingsStore = settingsStore
         self.storage = storage
         self.shaderSource = shaderSource
@@ -70,11 +70,11 @@ public struct AppEnvironment: Sendable {
         self.landscape = landscape
         self.constellations = constellations
         self.deepSky = deepSky
-        self.pictures = pictures
-        self.pictureFile = pictureFile
+        self.survey = survey
         self.sciencePicture = sciencePicture
         self.makeLocationProvider = makeLocationProvider
         self.makeDownloader = makeDownloader
+        self.makeTileDownloader = makeTileDownloader
     }
 
     private static let installedCopy = InstalledCopy(program: Bundle.main.executableURL ?? Bundle.main.bundleURL)
@@ -101,12 +101,12 @@ public struct AppEnvironment: Sendable {
             landscape: { try resource(($0 as NSString).deletingPathExtension, ($0 as NSString).pathExtension, in: "Landscapes") },
             constellations: { try ConstellationCatalogue(contentsOf: resource("constellations", "json", in: "Constellations")) },
             deepSky: { try DeepSkyCatalogue(contentsOf: resource("deep-sky", "json", in: "DeepSky")) },
-            pictures: { try PictureCatalogue(contentsOf: resource("pictures", "json", in: "Pictures")) },
-            pictureFile: { try resource($0, "jpg", in: "Pictures") },
+            survey: { try resource("dss2", "tiles", in: "Survey") },
             sciencePicture: { try resource($0, "jpg", in: "Science") },
             makeLocationProvider: { CoreLocationProvider() },
             // Starts switched off; the settings, once read, decide.
-            makeDownloader: { Downloader(store: DownloadRepository(database: database), transport: SecureTransport(), isAllowed: false) }
+            makeDownloader: { Downloader(store: DownloadRepository(database: database), transport: SecureTransport(), isAllowed: false) },
+            makeTileDownloader: { TileDownloader(transport: SecureTransport(), folder: try? surveyFolder()) }
         )
     }
 
@@ -130,6 +130,11 @@ public struct AppEnvironment: Sendable {
                 fatalError("SQLite cannot open even an in-memory database: \(error)")
             }
         }
+    }
+
+    /// Inside the sandbox this resolves to the app's own container. macOS may empty it when the disk is full.
+    private static func surveyFolder() throws -> URL {
+        try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appending(path: "Survey", directoryHint: .isDirectory)
     }
 
     /// Inside the sandbox this resolves to the app's own container.

@@ -159,7 +159,8 @@ struct InternetPanel: View {
     var body: some View {
         Panel(title: "Internet") {
             Toggle("Download satellite orbits, launches and spacecraft paths", isOn: Binding { coordinator.settings.usesInternet } set: { value in coordinator.update { $0.usesInternet = value } })
-            Text("COSMOS contacts these services over HTTPS, and only while Space Missions is open. It sends no location and nothing about you. As with any website, they can see your internet address.")
+            Toggle("Load sharper images of the sky while zooming in", isOn: Binding { coordinator.settings.loadsSurveyDetail } set: { value in coordinator.update { $0.loadsSurveyDetail = value } })
+            Text("COSMOS contacts these services over HTTPS, and only while Space Missions or Live Universe is open. It sends no location and nothing about you. As with any website, they can see your internet address, and the data centre with the images also sees which part of the sky you look at.")
                 .font(.callout).foregroundStyle(.secondary)
             ForEach(DataProvider.all.filter { $0.isInUse && $0.host != nil }) { provider in
                 Text("\(provider.host ?? ""): \(provider.purpose.lowercasedFirst)").font(.callout).foregroundStyle(.secondary)
@@ -168,10 +169,10 @@ struct InternetPanel: View {
                 Button("Delete Downloaded Data…") { isDeleting = true }.disabled(coordinator.missions == nil)
                 if let message { Text(message).font(.callout).foregroundStyle(.secondary) }
             }
-            .confirmationDialog("Delete the downloaded orbits, launches and spacecraft paths?", isPresented: $isDeleting) {
+            .confirmationDialog("Delete the downloaded orbits, launches, spacecraft paths and sky images?", isPresented: $isDeleting) {
                 Button("Delete", role: .destructive) {
                     Task {
-                        do { try await coordinator.missions?.deleteDownloads(); message = "Deleted." } catch { message = "Could not be deleted. \(error)" }
+                        do { try await coordinator.missions?.deleteDownloads(); try await coordinator.skyMap?.surveyDetail?.deleteKept(); message = "Deleted." } catch { message = "Could not be deleted. \(error)" }
                     }
                 }
             } message: { Text("COSMOS downloads them again when they are needed and the services allow it, which can take a few hours.") }

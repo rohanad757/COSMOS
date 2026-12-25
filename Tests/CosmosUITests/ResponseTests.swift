@@ -8,7 +8,12 @@ import Testing
 @MainActor @Suite struct ResponseTests {
     enum Picture: CaseIterable { case cosmicJourney, liveUniverse, satellites, deepSpace }
 
-    @Test(arguments: Picture.allCases)
+    /// While the Mac is locked or its display sleeps, macOS stops the clock that drives continuous drawing, so a flight cannot run.
+    private nonisolated static var screenIsInUse: Bool {
+        CGDisplayIsAsleep(CGMainDisplayID()) == 0 && (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool != true
+    }
+
+    @Test(.enabled(if: screenIsInUse, "needs an unlocked Mac with its display on"), arguments: Picture.allCases)
     func picturesFollowTheirControls(picture: Picture) async throws {
         let section: AppSection = switch picture {
         case .cosmicJourney: .cosmicJourney

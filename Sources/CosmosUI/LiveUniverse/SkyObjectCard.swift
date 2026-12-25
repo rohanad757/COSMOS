@@ -8,7 +8,6 @@ struct SkyObjectCard: View {
     let planner: SkyPlanner
     let object: SkyObject
     let zone: TimeZone
-    let pictureFile: (String) throws -> URL
     @State private var height = 0.0
 
     var body: some View {
@@ -53,8 +52,6 @@ struct SkyObjectCard: View {
             Button("Go Closer", systemImage: "plus.magnifyingglass") { model.approach(object) }.help("Zoom in until it fills the view")
         }
         .controlSize(.regular)
-
-        if let picture = model.picture(of: object) { PictureDetails(picture: picture, file: try? pictureFile(picture.id)) }
 
         Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 10) {
             ForEach(Array(stride(from: 0, to: info.facts.count, by: 2)), id: \.self) { index in

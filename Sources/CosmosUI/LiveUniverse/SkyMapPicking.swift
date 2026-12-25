@@ -58,16 +58,7 @@ extension SkyMapModel {
                 if let distance = distance(direction), distance < radius, 100 + radius < best?.score ?? .infinity { best = (.deepSky(index), 100 + radius) }
             }
         }
-        if best == nil, let picture = picture(at: point) { return objectOfPicture[picture].map(SkyObject.deepSky) }
         return best?.object
-    }
-
-    // MARK: Telescope pictures
-
-    /// The picture that shows an object, if there is one.
-    func picture(of object: SkyObject) -> TelescopePicture? {
-        guard case .deepSky(let index) = object else { return nil }
-        return pictureOfObject[index].flatMap { pictures?.pictures[$0] }
     }
 
     /// Below the horizon or behind a hill. `seen` is on the axes of the horizon.
@@ -81,42 +72,4 @@ extension SkyMapModel {
 
     /// Degrees of azimuth at the photo's left edge. The desert's lowest hills belong where the map looks first.
     var landscapeTurn: Double { landscape == .desert ? ((place?.latitude ?? 0) >= 0 ? 180 : 0) - 138 : 0 }
-
-    /// The closest view among the pictures drawn at `point`.
-    private func picture(at point: CGPoint) -> Int? {
-        guard let shown else { return nil }
-        return shown.scene.pictures.last { $0.opacity > 0.5 && edge(ofPicture: $0.grid, view: shown.view, camera: shown.scene.camera, size: shown.size)?.contains(point) == true }?.grid
-    }
-
-    /// The outline on screen, or nil if part of it is behind the viewer.
-    func edge(ofPicture index: Int, view: SkyView, camera: SkyCamera, size: CGSize) -> CGPath? {
-        let side = SkyScene.pictureSquares, row = side + 1, first = index * row * row
-        guard first + row * row <= directions.pictures.count else { return nil }
-        let around = (0..<side).map { $0 } + (0..<side).map { $0 * row + side } + (0..<side).map { side * row + side - $0 } + (0..<side).map { (side - $0) * row }
-        let points = around.compactMap { camera.project(view.seen(SIMD3<Double>(directions.pictures[first + $0])), in: size) }
-        guard points.count == around.count else { return nil }
-        let path = CGMutablePath()
-        path.addLines(between: points)
-        path.closeSubpath()
-        return path
-    }
-
-    /// Pictures large enough to be worth drawing. They fade in while zooming.
-    func visiblePictures(view: SkyView, camera: SkyCamera, size: CGSize, starlight: Double = 1) -> [SkyScene.Picture] {
-        guard options.contains(.telescopePictures), let pictures, !directions.pictures.isEmpty else { return [] }
-        let row = SkyScene.pictureSquares + 1, middle = view.fromICRS.transpose * camera.direction, corner = camera.cornerAngle(in: size)
-        return pictures.pictures.enumerated().compactMap { index, picture in
-            let centre = SIMD3<Double>(directions.pictures[index * row * row + row * row / 2]), long = max(picture.width, picture.height)
-            let away = acos(min(1, max(-1, simd_dot(centre, middle))))
-            guard away < corner + (long * 0.75 + 0.6) * .pi / 180 else { return nil }
-            // Stereographic projection enlarges towards the edges.
-            let length = long * .pi / 180 * camera.focalLength(in: size) * 2 / (1 + cos(min(away, 2)))
-            let t = min(1, max(0, (length - 24) / 40)), opacity = Float(t * t * (3 - 2 * t) * starlight)
-            return opacity > 0 ? .init(name: picture.id, grid: index, length: length, opacity: opacity) : nil
-        }
-    }
-
-    /// The picture that is mainly of this object, or shows it as well.
-    func pictureIndex(of object: Int) -> Int? { pictureOfObject[object] }
-    func isMainObject(_ object: Int, ofPicture picture: Int) -> Bool { objectOfPicture[picture] == object }
 }

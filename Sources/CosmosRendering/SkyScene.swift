@@ -125,24 +125,6 @@ public struct SkyScene: Sendable {
         }
     }
 
-    /// A telescope picture stretched over its place on the sky.
-    public struct Picture: Sendable, Equatable {
-        /// The name of its file.
-        public var name: String
-        /// Which of the grids given to the renderer it uses.
-        public var grid: Int
-        /// The longer side on screen, in points. Decides how sharp a version is loaded.
-        public var length: Double
-        public var opacity: Float
-
-        public init(name: String, grid: Int, length: Double, opacity: Float) {
-            self.name = name
-            self.grid = grid
-            self.length = length
-            self.opacity = opacity
-        }
-    }
-
     /// The drawing of a constellation.
     public struct Artwork: Sendable, Equatable {
         /// Which of the drawings, and of the grids given to the renderer.
@@ -154,8 +136,8 @@ public struct SkyScene: Sendable {
         }
     }
 
-    /// Squares along each side of a picture's grid. Enough to follow the projection and refraction closely.
-    public static let pictureSquares = 16
+    /// Squares along each side of the grid that a drawing or a tile of the survey is stretched over. Enough to follow the projection and refraction closely.
+    public static let gridSquares = 16
 
     public struct Label: Sendable, Equatable {
         public enum Placement: Sendable {
@@ -214,8 +196,9 @@ public struct SkyScene: Sendable {
     public var isRed = false
     /// 0 to 1.
     public var figureOpacity: Float = 0, borderOpacity: Float = 0
-    /// Drawn in order, behind everything else.
-    public var pictures: [Picture] = []
+    /// The parts of the sky survey in view, the most important first, and how strongly they show, from 0 to 1.
+    public var survey: [SkyTile] = []
+    public var surveyStrength = 0.0
     public var artwork: [Artwork] = []
     public var marks: [Mark] = []
     /// Cells of the large catalogue that are in view.

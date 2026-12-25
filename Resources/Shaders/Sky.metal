@@ -312,32 +312,43 @@ fragment float4 groundFragment(float4 position [[position]], constant SkyUniform
     return float4(colour.rgb * u.landscape.w * u.ground.rgb * cover, cover);
 }
 
-// MARK: Telescope pictures and constellation artwork
+// MARK: Sky survey and constellation artwork
 
-constant uint pictureSquares = 16; // SkyScene.pictureSquares
+constant uint gridSquares = 16; // SkyScene.gridSquares
 
-struct PictureOut { float4 position [[position]]; float2 texture; };
+static float2 gridPlace(uint id) { return float2(id % (gridSquares + 1), id / (gridSquares + 1)) / float(gridSquares); }
 
-// The corners of the squares move exactly as stars there would, so the picture stays in place among them.
-vertex PictureOut pictureVertex(uint id [[vertex_id]], constant float3 *corners [[buffer(1)]], constant SkyUniforms &u [[buffer(0)]]) {
+static float4 gridPosition(float3 view, constant SkyUniforms &u) {
+    return float4(view.xy / max(0.1, 1.0 + view.z) * u.viewport.z / (u.viewport.xy / 2.0), 0.0, 1.0);
+}
+
+struct SurveyOut { float4 position [[position]]; float2 texture; float3 kept; };
+
+// The corners of the squares move exactly as stars there would, so the image stays in place among them.
+// `place` is the part of the image that belongs to this tile - left, top, side - and the strength of the whole survey.
+vertex SurveyOut surveyVertex(uint id [[vertex_id]], constant float3 *corners [[buffer(1)]], constant float4 &place [[buffer(2)]], constant SkyUniforms &u [[buffer(0)]],
+                              texture2d<float> passed [[texture(1)]]) {
+    float3 direction = (u.fromICRS * float4(normalize(corners[id] + u.observer.xyz), 0.0)).xyz;
+    if (u.sky.y > 0.0) direction = raise(direction, refraction(altitudeOf(direction)));
+    float3 kept = u.air.x > 0.0 ? airPassed(altitudeOf(direction), passed) : float3(1.0);
+    return { gridPosition((u.toView * float4(direction, 0.0)).xyz, u), place.xy + gridPlace(id) * place.z, kept * place.w };
+}
+
+// The screen shows 1 - exp(-light), so the image is turned around first and comes out with its own colours on a dark night.
+fragment float4 surveyFragment(SurveyOut in [[stage_in]], texture2d<float> image [[texture(0)]]) {
+    constexpr sampler smooth(filter::linear, mip_filter::linear, address::clamp_to_edge, max_anisotropy(4));
+    return float4(-log(1.0 - 0.985 * image.sample(smooth, in.texture).rgb) * in.kept, 0.0);
+}
+
+struct GridOut { float4 position [[position]]; float2 texture; };
+
+vertex GridOut gridVertex(uint id [[vertex_id]], constant float3 *corners [[buffer(1)]], constant SkyUniforms &u [[buffer(0)]]) {
     float3 direction = (u.fromICRS * float4(corners[id], 0.0)).xyz;
     if (u.sky.y > 0.0) direction = raise(direction, refraction(altitudeOf(direction)));
-    float3 view = (u.toView * float4(direction, 0.0)).xyz;
-    float2 pixel = view.xy / max(0.1, 1.0 + view.z) * u.viewport.z;
-    float2 place = float2(id % (pictureSquares + 1), id / (pictureSquares + 1)) / float(pictureSquares);
-    return { float4(pixel / (u.viewport.xy / 2.0), 0.0, 1.0), place };
+    return { gridPosition((u.toView * float4(direction, 0.0)).xyz, u), gridPlace(id) };
 }
 
-// The screen shows 1 - exp(-light), so the picture is turned around first and comes out with its own colours on a dark night.
-// Only the outer 3 % fades out, so that no hard edge looks like part of the sky.
-fragment float4 pictureFragment(PictureOut in [[stage_in]], constant float4 &opacity [[buffer(1)]], texture2d<float> picture [[texture(0)]]) {
-    constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(4));
-    float2 toEdge = min(in.texture, 1.0 - in.texture);
-    float cover = opacity.x * smoothstep(0.0, 0.03, min(toEdge.x, toEdge.y));
-    return float4(-log(1.0 - 0.985 * picture.sample(smooth, in.texture).rgb) * cover, cover);
-}
-
-fragment float4 artFragment(PictureOut in [[stage_in]], constant float4 &tint [[buffer(1)]], constant uint &slice [[buffer(2)]], texture2d_array<float> drawings [[texture(0)]]) {
+fragment float4 artFragment(GridOut in [[stage_in]], constant float4 &tint [[buffer(1)]], constant uint &slice [[buffer(2)]], texture2d_array<float> drawings [[texture(0)]]) {
     constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(4));
     return float4(tint.rgb * drawings.sample(smooth, in.texture, slice).r, 0.0);
 }

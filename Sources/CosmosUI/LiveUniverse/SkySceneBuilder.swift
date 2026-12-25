@@ -46,23 +46,27 @@ import simd
         scene.twinkling = options.contains(.twinkling) && !model.clock.isPaused ? 1 : 0
         scene.showsHorizonLine = view.isHorizontal && !showsGround
         setLight(in: &scene)
-        // The map of the Milky Way has no more detail than a view of 25°, and is mixed out below that.
+        scene.surveyStrength = options.contains(.skySurvey) ? SkySurvey.strength(fieldOfView: camera.fieldOfView) * starlight : 0
+        if scene.surveyStrength > 0.01 {
+            let order = SkySurvey.order(for: camera, size: size, finest: model.loadsSurveyDetail ? SkySurvey.finestOrder : SkySurvey.builtInOrders.upperBound)
+            scene.survey = SkySurvey.tiles(order: order, view: view, camera: camera, size: size, hidesBelowHorizon: showsGround)
+        }
+        // The map of the Milky Way has no more detail than a view of 25°, and is mixed out below that, where the survey shows the same light sharper.
         let close = min(1, max(0, log2(camera.fieldOfView / 6) / 2))
         if options.contains(.milkyWay) {
-            scene.milkyWay = Self.milkyWayLuminance * Self.milkyWayBoost * (conditions?.exposure ?? 38) * (0.25 + 0.75 * close)
+            scene.milkyWay = Self.milkyWayLuminance * Self.milkyWayBoost * (conditions?.exposure ?? 38) * (0.25 + 0.75 * close) * (1 - scene.surveyStrength * SkySurvey.strength(fieldOfView: camera.fieldOfView * 3.5))
         }
-        if options.contains(.constellationLines) { scene.figureOpacity = Float(starlight * (0.35 + 0.30 * close)) }
+        if options.contains(.constellationLines) {
+            // Close up a line is no longer part of a figure, only a scratch across a nebula.
+            scene.figureOpacity = Float(starlight * (0.35 + 0.30 * close) * (1 - scene.surveyStrength * min(1, max(0, log2(14 / camera.fieldOfView)))))
+        }
         if options.contains(.constellationBorders) { scene.borderOpacity = Float(starlight) }
         scene.artwork = artwork()
         if scene.faintestAnywhere > 7.5 {
             scene.deepStars = model.deepStarCells(around: view.fromICRS.transpose * camera.direction, radius: camera.cornerAngle(in: size) + .pi / 180, at: time)
         }
 
-        scene.pictures = model.visiblePictures(view: view, camera: camera, size: size, starlight: starlight)
-        let pictures = scene.pictures.filter { $0.opacity > 0.5 }.compactMap { picture in
-            model.edge(ofPicture: picture.grid, view: view, camera: camera, size: size).map { DrawnPicture(index: picture.grid, length: picture.length, edge: $0) }
-        }
-        let deepSky = deepSky(pictures: pictures)
+        let deepSky = deepSky(survey: scene.surveyStrength)
         scene.marks = deepSky.marks
 
         var bodyLabels: [SkyScene.Label] = [], discs: [(centre: CGPoint, radius: Double)] = []
@@ -75,8 +79,8 @@ import simd
                 bodyLabels.append(.init(body.body.name, at: centre, placement: .rightOf(gap: drawn.radius + 7), size: 13, colour: SIMD4(0.98, 0.86, 0.60, 0.95), isBold: true))
             }
         }
-        markSelection(in: &scene, pictures: pictures)
-        let starLabels = starLabels(gain: scene.gain, faintest: scene.faintestAnywhere, behind: discs, pictures: pictures)
+        markSelection(in: &scene)
+        let starLabels = starLabels(gain: scene.gain, faintest: scene.faintestAnywhere, survey: scene.surveyStrength, behind: discs)
         // The most famous stars come before the constellations, the others after them.
         scene.labels += cardinalLabels() + bodyLabels + starLabels.bright + deepSky.labels.famous + constellationLabels() + deepSky.labels.others + starLabels.others
         if showsHorizontalGrid {
@@ -133,7 +137,7 @@ import simd
 
     // MARK: Selection
 
-    private func markSelection(in scene: inout SkyScene, pictures: [DrawnPicture]) {
+    private func markSelection(in scene: inout SkyScene) {
         guard let selection = model.selection, let direction = model.direction(of: selection, in: snapshot),
               let centre = position(direction, evenIfHidden: true) else { return }
         let colour = SIMD4<Float>(0.62, 0.82, 1, 1), name = model.name(of: selection)
@@ -142,11 +146,9 @@ import simd
         } else {
             mark(for: selection, at: centre)?.semiMajor ?? 4
         }
-        if case .deepSky(let index) = selection, let caption = caption(for: index, among: pictures) {
-            scene.labels.append(.init(name, at: caption, placement: .near, size: 15, colour: colour, isBold: true))
-        } else if case .deepSky = selection, drawn > 100 {
-            // The outline is large enough to show what is selected.
-            scene.labels.append(.init(name, at: centre, placement: .near, size: 15, colour: colour, isBold: true))
+        if case .deepSky = selection, drawn > (scene.surveyStrength > 0.5 ? 40 : 100) {
+            // Large enough to show what is selected.
+            scene.labels.append(.init(name, at: scene.surveyStrength > 0.5 ? below(centre, by: drawn) : centre, placement: .near, size: 15, colour: colour, isBold: true))
         } else if case .constellation = selection {
             scene.labels.append(.init(name.uppercased(), at: centre, placement: .near, size: 17, colour: colour, spacing: 0.22, isBold: true))
         } else {
@@ -252,35 +254,26 @@ import simd
 
     // MARK: Galaxies, nebulae and star clusters
 
-    /// A telescope picture that is on screen, with its outline.
-    private struct DrawnPicture { let index: Int, length: Double, edge: CGPath }
-
-    /// Below the picture that is mainly of this object, so that the name does not cover it.
-    private func caption(for object: Int, among pictures: [DrawnPicture]) -> CGPoint? {
-        guard let picture = pictures.first(where: { model.isMainObject(object, ofPicture: $0.index) }) else { return nil }
-        let frame = picture.edge.boundingBoxOfPath
-        return CGPoint(x: min(size.width - 80, max(80, frame.midX)), y: min(size.height - 70, max(30, frame.maxY + 12)))
+    /// Where a name does not cover the object itself, and still is in the picture.
+    private func below(_ centre: CGPoint, by radius: Double) -> CGPoint {
+        CGPoint(x: min(size.width - 80, max(80, centre.x)), y: min(size.height - 190, max(30, centre.y + radius + 12)))
     }
 
-    private func deepSky(pictures: [DrawnPicture]) -> (marks: [SkyScene.Mark], labels: (famous: [SkyScene.Label], others: [SkyScene.Label])) {
+    private func deepSky(survey: Double) -> (marks: [SkyScene.Mark], labels: (famous: [SkyScene.Label], others: [SkyScene.Label])) {
         guard options.contains(.deepSky), starlight > 0.05, let catalogue = model.deepSky else { return ([], ([], [])) }
         let showsNumbers = camera.fieldOfView < 12
         var marks: [SkyScene.Mark] = [], famous: [SkyScene.Label] = [], others: [SkyScene.Label] = []
         for index in model.visibleDeepSky(view: view, camera: camera, size: size) {
             let object = catalogue.objects[index], seen = view.seen(SIMD3<Double>(model.directions.deepSky[index]))
             guard !model.isBehindGround(seen, isGroundShown: showsGround), let centre = camera.project(seen, in: size), var mark = mark(for: .deepSky(index), at: centre) else { continue }
-            // A picture shows its objects better than an outline does. Small ones inside a wide picture keep theirs.
-            let isPictured = pictures.contains { picture in
-                model.pictureIndex(of: index) == picture.index || (mark.semiMajor * 2 > picture.length * 0.1 && picture.edge.contains(centre))
-            }
-            // Very large outlines would dominate the picture.
-            mark.opacity = Float(starlight * 0.75 * min(1, max(0.3, 60 / mark.semiMajor)))
-            if !isPictured { marks.append(mark) }
+            // Very large outlines would dominate the picture. Where the survey shows the object itself, no symbol is needed.
+            mark.opacity = Float(starlight * 0.75 * min(1, max(0.3, 60 / mark.semiMajor)) * max(0, 1 - 1.5 * survey))
+            if mark.opacity > 0.03 { marks.append(mark) }
             let isFamous = object.messier != nil || !object.names.isEmpty
             guard isFamous || showsNumbers, model.selection != .deepSky(index), famous.count + others.count < 40 else { continue }
             let text = SIMD4(simd_min(mark.colour * 1.7 + 0.12, SIMD3(repeating: 1)), Float(starlight) * 0.9)
-            let caption = caption(for: index, among: pictures)
-            let label = SkyScene.Label(object.displayName, at: caption ?? centre, placement: caption != nil || mark.semiMajor > 60 ? .near : .rightOf(gap: mark.semiMajor + 5),
+            let isImaged = survey > 0.5 && mark.semiMajor > 40
+            let label = SkyScene.Label(object.displayName, at: isImaged ? below(centre, by: mark.semiMajor) : centre, placement: isImaged || mark.semiMajor > 60 ? .near : .rightOf(gap: mark.semiMajor + 5),
                                        size: isFamous ? 12 : 10, colour: isFamous ? text : text * SIMD4(1, 1, 1, 0.6))
             if object.prominence < 4 { famous.append(label) } else { others.append(label) }
         }
@@ -345,18 +338,16 @@ import simd
         }
     }
 
-    private func starLabels(gain: Double, faintest: Double, behind discs: [(centre: CGPoint, radius: Double)], pictures: [DrawnPicture]) -> (bright: [SkyScene.Label], others: [SkyScene.Label]) {
+    private func starLabels(gain: Double, faintest: Double, survey: Double, behind discs: [(centre: CGPoint, radius: Double)]) -> (bright: [SkyScene.Label], others: [SkyScene.Label]) {
         guard options.contains(.starNames) else { return ([], []) }
-        // Catalogue numbers appear only in close views, and only for the brighter stars there.
-        let showsNumbers = camera.fieldOfView < 6
+        // Catalogue numbers appear only in close views, and only for the brighter stars there. They would clutter the real sky; a click shows them.
+        let showsNumbers = camera.fieldOfView < 6 && survey < 0.5
         var labels: [SkyScene.Label] = [], bright = 0
         for index in model.visibleStars(view: view, camera: camera, size: size, faintest: showsNumbers ? min(faintest - 1.5, 9) : faintest - 2) {
             let star = model.catalogue.stars[index], direction = SIMD3<Double>(model.directions.stars[index])
             guard model.selection != .star(index), showsNumbers || star.name != nil, let point = position(direction),
                   star.magnitude < limit(toward: direction) + gain - (star.magnitude < 1.5 ? 0.5 : 2),
-                  !discs.contains(where: { hypot($0.centre.x - point.x, $0.centre.y - point.y) < $0.radius }),
-                  // Numbers would clutter a picture.
-                  star.name != nil || !pictures.contains(where: { $0.edge.contains(point) }) else { continue }
+                  !discs.contains(where: { hypot($0.centre.x - point.x, $0.centre.y - point.y) < $0.radius }) else { continue }
             let isNamed = star.name != nil
             labels.append(.init(star.displayName, at: point, placement: .rightOf(gap: star.magnitude < 1.5 ? 11 : 8), size: isNamed ? (star.magnitude < 1.5 ? 13 : 12) : 10,
                                 colour: isNamed ? SIMD4(0.86, 0.90, 1, star.magnitude < 1.5 ? 0.95 : 0.72) : SIMD4(0.70, 0.78, 0.92, 0.45)))

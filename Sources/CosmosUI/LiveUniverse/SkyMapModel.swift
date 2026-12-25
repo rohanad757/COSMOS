@@ -1,6 +1,7 @@
 import AppKit
 import CosmosAstronomy
 import CosmosCore
+import CosmosMissions
 import CosmosRendering
 import Observation
 import simd
@@ -36,10 +37,15 @@ final class SkyMapModel: TimeControlled {
     /// Nil if their data could not be opened.
     let constellations: ConstellationCatalogue?
     let deepSky: DeepSkyCatalogue?
-    let pictures: PictureCatalogue?
     let scenery: SkyScenery
-    /// The credits of the pictures that are large enough to look at.
-    private(set) var pictureCredits: [String] = []
+    /// Whether the sky survey is part of the picture, which needs its credit.
+    private(set) var showsSurvey = false
+    /// Why no sharper images of the survey arrive, if so.
+    var surveyProblem: String?
+    /// Loads sharper images. Nil without internet, as in tests.
+    let surveyDetail: TileDownloader?
+    /// Whether it may.
+    private(set) var loadsSurveyDetail = false
     @ObservationIgnored var options = SkyOptions.standard { didSet { requestDraw() } }
     @ObservationIgnored var landscape = Landscape.hilltop { didSet { if landscape != oldValue { landscapeChanged(landscape); requestDraw() } } }
     @ObservationIgnored var darkness = SkyDarkness.countryside { didSet { requestDraw() } }
@@ -60,9 +66,6 @@ final class SkyMapModel: TimeControlled {
     @ObservationIgnored let indexByNumber: [Int: Int]
     @ObservationIgnored let namedStars: [Int]
     @ObservationIgnored let namedDeepSky: [Int]
-    /// Which picture shows a deep-sky object, and which object a picture is mainly of.
-    @ObservationIgnored let pictureOfObject: [Int: Int]
-    @ObservationIgnored let objectOfPicture: [Int: Int]
     /// Deep-sky objects with the magnitude that decides when they appear, the most prominent first.
     @ObservationIgnored private let deepSkyRanking: [(index: Int, prominence: Double)]
     @ObservationIgnored private(set) var directions = SkyDirections()
@@ -83,21 +86,13 @@ final class SkyMapModel: TimeControlled {
     private static let turnDuration = 0.8
 
     init(engine: AstronomyEngine, catalogue: StarCatalogue, constellations: ConstellationCatalogue?, deepSky: DeepSkyCatalogue?,
-         pictures: PictureCatalogue? = nil, scenery: SkyScenery = SkyScenery(), place: GeographicLocation?) {
+         scenery: SkyScenery = SkyScenery(), surveyDetail: TileDownloader? = nil, place: GeographicLocation?) {
         self.engine = engine
         self.catalogue = catalogue
         self.constellations = constellations
         self.deepSky = deepSky
-        self.pictures = pictures
+        self.surveyDetail = surveyDetail
         self.scenery = scenery
-        var pictureOfObject: [Int: Int] = [:], objectOfPicture: [Int: Int] = [:]
-        for (picture, details) in (pictures?.pictures ?? []).enumerated() {
-            let objects = details.objects.compactMap { deepSky?.index(ofNumber: $0) }
-            objectOfPicture[picture] = objects.first
-            for object in objects { pictureOfObject[object] = picture }
-        }
-        self.pictureOfObject = pictureOfObject
-        self.objectOfPicture = objectOfPicture
         namedDeepSky = (deepSky?.objects ?? []).indices.filter { deepSky?.objects[$0].names.isEmpty == false }
         deepSkyRanking = (deepSky?.objects ?? []).enumerated().map { ($0, $1.prominence) }.sorted { $0.1 < $1.1 }
         self.place = place
@@ -202,8 +197,8 @@ final class SkyMapModel: TimeControlled {
         case .star, .deepStar: return 3
         case .constellation(let index): return min(80, max(20, (constellations?.constellations[index].area ?? 600).squareRoot() * 1.7))
         case .deepSky(let index):
-            if let picture = picture(of: object) { return max(picture.width, picture.height) * 1.25 }
-            return min(30, max(0.15, (deepSky?.objects[index].majorAxis ?? 10) / 60 * 3))
+            // The survey shows no more detail than a view of about 0.3° does.
+            return min(30, max(0.3, (deepSky?.objects[index].majorAxis ?? 10) / 60 * 3))
         }
     }
 
@@ -223,9 +218,8 @@ final class SkyMapModel: TimeControlled {
         let view = SkyView(snapshot.frame), conditions = try conditions(for: snapshot, at: time)
         let scene = try SkySceneBuilder(model: self, view: view, snapshot: snapshot, time: time, conditions: options.contains(.atmosphere) ? conditions : nil, size: size).scene(now: now)
         shown = (view, snapshot, options.contains(.atmosphere) ? conditions : nil, scene, size)
-        let credits = scene.pictures.filter { $0.length > 150 && $0.opacity > 0.2 }.compactMap { pictures?.pictures[$0.grid].credit }
         // Only when it changes, because every change lays out the window again.
-        if credits != pictureCredits { pictureCredits = credits }
+        if showsSurvey != (scene.surveyStrength > 0.1) { showsSurvey.toggle() }
         return scene
     }
 
@@ -260,14 +254,24 @@ final class SkyMapModel: TimeControlled {
         }
     }
 
+    // MARK: Sky survey
+
+    func allowSurveyDetail(_ allowed: Bool) async {
+        guard let surveyDetail else { return }
+        await surveyDetail.setAllowed(allowed)
+        loadsSurveyDetail = allowed
+        surveyProblem = nil
+        requestDraw()
+    }
+
     // MARK: Data for the renderer
 
     /// Stars move slowly on ICRS axes, so their directions are recalculated in the background, a tenth of a day apart.
     private func refreshDirections(for date: Date) {
         if let done = directionsFor, done.place == place, abs(done.date.timeIntervalSince(date)) < 8_640 { return }
         guard refresh == nil else { return }
-        refresh = Task { [engine, catalogue, constellations, deepSky, pictures, scenery, place] in
-            let result = await SkyDirections.calculate(engine, catalogue, constellations, deepSky, pictures, scenery.artwork, date, place)
+        refresh = Task { [engine, catalogue, constellations, deepSky, scenery, place] in
+            let result = await SkyDirections.calculate(engine, catalogue, constellations, deepSky, scenery.artwork, date, place)
             refresh = nil
             switch result {
             case .success(let values):

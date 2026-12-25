@@ -94,6 +94,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
     /// The outline must have the size and angle given in the catalogue: the ends of the long axis are checked on the sky itself.
     @Test func outlinesHaveTheRightSizeAndAngle() async throws {
         let model = try await model(at: nil), object = try deep("M31")
+        model.options.remove(.skySurvey) // which replaces outlines
         model.follow(object)
         model.zoom(by: 20)
         let scene = try model.scene(size: size, now: .now + 5)
@@ -126,6 +127,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
 
     @Test func deepSkyOptionAndZoomControlWhatIsDrawn() async throws {
         let model = try await model()
+        model.options.remove(.skySurvey)
         model.follow(try deep("M42"))
         let wide = try model.scene(size: size, now: .now + 5)
         #expect((5...60).contains(wide.marks.count) && wide.labels.contains { $0.text == "Pleiades" })
@@ -245,6 +247,7 @@ private let evening = Date(timeIntervalSince1970: 1_798_149_600)
     /// At this moment the Moon's edge is passing in front of HIP 34532.
     @Test func starsBehindTheMoonHaveNoLabel() async throws {
         let model = try await model()
+        model.options.remove(.skySurvey) // which leaves out the numbers of stars
         model.follow(.body(.moon))
         model.zoom(by: 80)
         let labels = try model.scene(size: size, now: .now + 5).labels.map(\.text)

@@ -2,7 +2,7 @@ import CosmosCore
 import Foundation
 
 public struct SettingsRepository: SettingsStore {
-    private enum Key: String { case appearance, reopensLastSection, lastSection, location, mapOptions, knownOptions, skyOptions, flightControls, usesInternet, landscape, skyDarkness }
+    private enum Key: String { case appearance, reopensLastSection, lastSection, location, mapOptions, knownOptions, skyOptions, flightControls, usesInternet, loadsSurveyDetail, landscape, skyDarkness }
 
     private let database: SQLiteDatabase
 
@@ -31,6 +31,8 @@ public struct SettingsRepository: SettingsStore {
             skyOptions: saved?.union(defaults.skyOptions.subtracting(known)) ?? defaults.skyOptions,
             flightControls: stored[Key.flightControls.rawValue].flatMap(FlightControls.init(storedText:)) ?? defaults.flightControls,
             usesInternet: stored[Key.usesInternet.rawValue].flatMap(Bool.init) ?? defaults.usesInternet,
+            // Somebody who had switched the internet off before this existed meant this as well.
+            loadsSurveyDetail: (stored[Key.loadsSurveyDetail.rawValue] ?? stored[Key.usesInternet.rawValue]).flatMap(Bool.init) ?? defaults.loadsSurveyDetail,
             landscape: stored[Key.landscape.rawValue].flatMap(Landscape.init) ?? defaults.landscape,
             skyDarkness: stored[Key.skyDarkness.rawValue].flatMap(SkyDarkness.init) ?? defaults.skyDarkness
         )
@@ -46,6 +48,7 @@ public struct SettingsRepository: SettingsStore {
             (.knownOptions, String(SkyOptions.all.rawValue)),
             (.flightControls, settings.flightControls.storedText),
             (.usesInternet, String(settings.usesInternet)),
+            (.loadsSurveyDetail, String(settings.loadsSurveyDetail)),
             (.landscape, settings.landscape.rawValue),
             (.skyDarkness, settings.skyDarkness.rawValue),
         ]

@@ -21,7 +21,7 @@ import simd
     private enum Blending { case add, over, coverWithGround }
 
     private let context: MetalContext
-    private let milkyWay, air, ground, stars, faintStars, points, globes, pictures, art: any MTLRenderPipelineState
+    private let milkyWay, air, ground, stars, faintStars, points, globes, survey, art: any MTLRenderPipelineState
     private let screen, lines, marks, rings, grid, text: any MTLRenderPipelineState
     private let magnitudes: [Float]
     private let appearance: any MTLBuffer
@@ -30,9 +30,9 @@ import simd
 
     private static let figureColour = SIMD4<Float>(0.16, 0.34, 0.52, 0.62), borderColour = SIMD4<Float>(0.34, 0.17, 0.10, 0.55)
     private let labels: LabelTextures
-    private let pictureStore: SurfaceMapStore?, maps: SurfaceMapStore?
-    private let pictureTriangles: any MTLBuffer
-    private var pictureGrids: (any MTLBuffer)?, artGrids: (any MTLBuffer)?
+    private let surveyTextures: SurveyTextures?, maps: SurfaceMapStore?
+    private let gridTriangles: any MTLBuffer
+    private var artGrids: (any MTLBuffer)?
     private var deepStars: [Int: (buffer: any MTLBuffer, magnitudes: [Float])] = [:]
     private var light: (any MTLTexture)?
     /// Bound where something has not been loaded, because Metal wants a texture there.
@@ -45,8 +45,8 @@ import simd
 
     public var device: any MTLDevice { context.device }
 
-    /// `stars` holds linear RGB and the magnitude of each star, brightest first. Without `pictures` and `maps`, no pictures are drawn and planets are plain.
-    public init(context: MetalContext, stars appearance: [SIMD4<Float>], pictures pictureStore: SurfaceMapStore? = nil, maps: SurfaceMapStore? = nil) throws {
+    /// `stars` holds linear RGB and the magnitude of each star, brightest first. Without `survey` and `maps`, nebulae have no image and planets are plain.
+    public init(context: MetalContext, stars appearance: [SIMD4<Float>], survey surveyTextures: SurveyTextures? = nil, maps: SurfaceMapStore? = nil) throws {
         func pipeline(_ vertex: String, _ fragment: String, _ blending: Blending, light isLight: Bool) throws -> any MTLRenderPipelineState {
             let descriptor = MTLRenderPipelineDescriptor()
             descriptor.vertexFunction = try context.function(vertex)
@@ -69,15 +69,15 @@ import simd
         faintStars = try pipeline("faintStarVertex", "skyStarFragment", .add, light: true)
         points = try pipeline("spriteVertex", "pointFragment", .add, light: true)
         globes = try pipeline("globeVertex", "globeFragment", .over, light: true)
-        pictures = try pipeline("pictureVertex", "pictureFragment", .over, light: true)
-        art = try pipeline("pictureVertex", "artFragment", .add, light: true)
+        survey = try pipeline("surveyVertex", "surveyFragment", .add, light: true)
+        art = try pipeline("gridVertex", "artFragment", .add, light: true)
         screen = try pipeline("fullScreenVertex", "screenFragment", .over, light: false)
         lines = try pipeline("lineVertex", "lineFragment", .over, light: false)
         marks = try pipeline("markVertex", "markFragment", .over, light: false)
         rings = try pipeline("spriteVertex", "ringFragment", .over, light: false)
         grid = try pipeline("fullScreenVertex", "gridFragment", .over, light: false)
         text = try pipeline("skyLabelVertex", "skyLabelFragment", .over, light: false)
-        let side = SkyScene.pictureSquares
+        let side = SkyScene.gridSquares
         let triangles = (0..<side * side).flatMap { square -> [UInt16] in
             let first = square / side * (side + 1) + square % side
             return [first, first + 1, first + side + 1, first + 1, first + side + 2, first + side + 1].map(UInt16.init)
@@ -88,10 +88,10 @@ import simd
               let skies = Self.texture(context.device, .type3D, (1, 1, 1), [SIMD4(0, 0, 0, 0)]) else {
             throw MetalContextError.commandFailed("sky buffers")
         }
-        pictureTriangles = triangleBuffer
+        gridTriangles = triangleBuffer
         self.appearance = buffer
         (self.blank, passed, self.skies) = (blank, blank, skies)
-        self.pictureStore = pictureStore
+        self.surveyTextures = surveyTextures
         self.maps = maps
         self.context = context
         magnitudes = appearance.map(\.w)
@@ -144,8 +144,7 @@ import simd
         self.borders = buffer(borders)
     }
 
-    /// Unit vectors on ICRS axes for the corners of each picture's squares: row by row from the top left, one picture after another.
-    public func setPictureGrids(_ corners: [SIMD3<Float>]) { pictureGrids = buffer(corners) }
+    /// Unit vectors on ICRS axes for the corners of each drawing's squares: row by row from the top left, one drawing after another.
     public func setArtGrids(_ corners: [SIMD3<Float>]) { artGrids = buffer(corners) }
 
     private func buffer(_ values: [SIMD3<Float>]) -> (any MTLBuffer)? {
@@ -228,9 +227,10 @@ import simd
             encoder.setFragmentTexture(passed, index: 1)
             fill(milkyWay, with: encoder)
         }
-        drawArtwork(scene.artwork, isRed: scene.isRed, with: encoder)
         encoder.setVertexTexture(skies, index: 0)
         encoder.setVertexTexture(passed, index: 1)
+        drawSurvey(scene, with: encoder)
+        drawArtwork(scene.artwork, isRed: scene.isRed, with: encoder)
         encoder.setRenderPipelineState(faintStars)
         for cell in scene.deepStars {
             guard let stars = deepStars[cell] else { continue }
@@ -246,7 +246,6 @@ import simd
             encoder.setVertexBuffer(appearance, offset: 0, index: 2)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: count)
         }
-        drawPictures(scene.pictures, scale: scale, with: encoder)
         encoder.setRenderPipelineState(points)
         draw(scene.sprites.filter { $0.kind != .ring }, scale: scale, with: encoder)
         maps?.keepFull(only: Set(scene.globes.compactMap { $0.body.surface?.name }))
@@ -282,25 +281,25 @@ import simd
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     }
 
-    private static let cornerBytes = (SkyScene.pictureSquares + 1) * (SkyScene.pictureSquares + 1) * MemoryLayout<SIMD3<Float>>.stride
+    private static let cornerBytes = (SkyScene.gridSquares + 1) * (SkyScene.gridSquares + 1) * MemoryLayout<SIMD3<Float>>.stride
 
-    private func drawGrid(_ index: Int, of grids: any MTLBuffer, with encoder: any MTLRenderCommandEncoder) {
+    private func drawGrid(_ index: Int = 0, of grids: any MTLBuffer, with encoder: any MTLRenderCommandEncoder) {
         encoder.setVertexBuffer(grids, offset: index * Self.cornerBytes, index: 1)
-        encoder.drawIndexedPrimitives(type: .triangle, indexCount: SkyScene.pictureSquares * SkyScene.pictureSquares * 6, indexType: .uint16,
-                                      indexBuffer: pictureTriangles, indexBufferOffset: 0)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: SkyScene.gridSquares * SkyScene.gridSquares * 6, indexType: .uint16,
+                                      indexBuffer: gridTriangles, indexBufferOffset: 0)
     }
 
-    private func drawPictures(_ scene: [SkyScene.Picture], scale: Double, with encoder: any MTLRenderCommandEncoder) {
-        guard let pictureStore else { return }
-        pictureStore.keepFull(only: Set(scene.map(\.name)))
-        guard let pictureGrids, !scene.isEmpty else { return }
-        encoder.setRenderPipelineState(pictures)
-        for picture in scene {
-            guard (picture.grid + 1) * Self.cornerBytes <= pictureGrids.length, let texture = pictureStore.texture(picture.name, pixels: picture.length * scale) else { continue }
-            var opacity = SIMD4<Float>(picture.opacity, 0, 0, 0)
-            encoder.setFragmentBytes(&opacity, length: MemoryLayout<SIMD4<Float>>.stride, index: 1)
-            encoder.setFragmentTexture(texture, index: 0)
-            drawGrid(picture.grid, of: pictureGrids, with: encoder)
+    private func drawSurvey(_ scene: SkyScene, with encoder: any MTLRenderCommandEncoder) {
+        // Also without tiles, so that loading stops for what has gone out of view.
+        let pieces = surveyTextures?.pieces(for: scene.surveyStrength > 0 ? scene.survey : []) ?? []
+        guard !pieces.isEmpty else { return }
+        encoder.setRenderPipelineState(survey)
+        for piece in pieces {
+            var place = piece.place
+            place.w = Float(scene.surveyStrength)
+            encoder.setVertexBytes(&place, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+            encoder.setFragmentTexture(piece.texture, index: 0)
+            drawGrid(of: piece.corners, with: encoder)
         }
     }
 

@@ -79,10 +79,10 @@ struct Reference: Sendable {
         #expect(throws: DeepStarCatalogue.LoadError.invalidFile) { try DeepStarCatalogue(contentsOf: resources.appending(path: "Stars/hipparcos.stars")) }
     }
 
-    /// Stars that the much later and far more exact Gaia survey measured at J2000 in the fields of the telescope pictures.
+    /// Stars that the much later and far more exact Gaia survey measured at J2000 in 35 fields around famous objects.
     @Test func positionsAgreeWithGaia() throws {
         let catalogue = try Self.catalogue.get()
-        let lines = try String(contentsOf: root.appending(path: "Tests/CosmosAstronomyTests/Fixtures/picture-stars.csv"), encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
+        let lines = try String(contentsOf: root.appending(path: "Tests/CosmosAstronomyTests/Fixtures/gaia-stars.csv"), encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
         var distances: [Double] = []
         for line in lines {
             let v = line.split(separator: ",").dropFirst().compactMap { Double($0) }, a = v[0] * .pi / 180, d = v[1] * .pi / 180, place = SIMD3(cos(d) * cos(a), cos(d) * sin(a), sin(d))

@@ -1,5 +1,33 @@
 # Progress
 
+## The real sky instead of pictures (2026-12-25)
+
+The user did not want single pictures in Live Universe, but raw stars, the galaxy and the actual nebulae, from real data. The 36 pictures are gone. One continuous
+survey of the whole sky takes their place, untouched, with the 2.5 million catalogue stars on top.
+
+| Change | How it was checked |
+|---|---|
+| Nebulae, galaxies and dust in the sky itself, without frames | Test pictures looked at from 60° to 0.5°: Orion, Horsehead, Rosette, Veil, Andromeda, Whirlpool, Pleiades, Cygnus |
+| Everything in its true place, not mirrored | Known stars on 14 tiles at full detail: 1.0″ median, 2.6″ at most. 454 of 457 stars in the built-in map |
+| No gaps anywhere, from 100° to 0.3° | Test |
+| Sharper images load while zooming; coarse ones fill in until then and without internet | Tests, and real downloads in the test pictures |
+| Switch in Settings > Internet; nothing is asked for without it, by day, or outside the picture | Tests |
+| Kept images are used again and limited to 500 MB; pauses after errors | Tests |
+| Symbols, star numbers and constellation lines make way in close views | Test; test pictures |
+| In the installed app | Orion Nebula reached by double-click and seen sharp; switching the images off showed the softer built-in ones, switching on the sharp ones again |
+
+All 340 tests pass, run in parts. The app is 227 MB and has the same three permissions. Close to the Orion Nebula a picture took about 6.5 ms of processor and 4 ms of GPU
+time; 60 per second need less than 16.7 ms each. With sharp images loaded COSMOS used 376 MB of memory.
+
+One test, a flight in Cosmic Journey, cannot run while the Mac is locked, because macOS then stops continuous drawing. It failed for that reason, with the last committed version
+too, and passed after unlocking. It is now skipped on a locked Mac, with the reason shown.
+
+### Not checked
+
+- Dragging and pinching over the real sky by hand, and frames per second with the window in view. The window was on another desktop.
+- The app without any internet connection. Tests cover it.
+
+
 ## Live Universe rebuilt (2026-12-25)
 
 The user found the sky map too plain next to the paid Stellarium. The sky, the ground, the planets and all controls were rebuilt.
@@ -66,19 +94,9 @@ All 311 tests pass. The app has three permissions now: sandbox, location and out
 
 ## Phase 6: Deep Space (started 2026-12-25)
 
-36 telescope pictures from ESA/Hubble, ESO and NOIRLab are part of the sky map. Cosmic Science has four of its ten topics: black holes, gravitational lensing, neutron stars and pulsars.
+Live Universe shows the real sky from the Digitized Sky Survey; it replaced 36 single telescope pictures (see the top of this page). Cosmic Science has four of its ten topics: black holes, gravitational lensing, neutron stars and pulsars.
 
 ### Done and checked
-
-| Item | How it was checked |
-|---|---|
-| 36 pictures at their true place, size and angle | Measured from stars in the pictures. 198 Gaia and Hipparcos stars kept out of the measurement lie within 0.2 % of the picture's width of their place |
-| No picture is mirrored | Matching a mirrored copy finds no more stars than chance does |
-| Drawn in the right place on the map | All 182 test stars inside the view appear where the map puts them, with and without a horizon. Off screen |
-| Pictures fade in, replace the outline, can be clicked and switched off | Tests; test pictures looked at |
-| Sharp version only for pictures in view | Tests of the memory used: under 50 MB for one picture |
-| Credit with each picture, on the map and in the details | Tests that every credit, link and note of changes is there |
-| Details panel with the picture | Laid out off screen and looked at |
 
 Cosmic Science, black holes and gravitational lensing. Each has an explanation, observations, a simulation, measurements and sources:
 
@@ -141,9 +159,6 @@ Still missing: clouds on Earth, surfaces of Mercury and Venus, other planets' mo
 
 ### Not done
 
-- **Not tried in the running app:** the pictures, the details panel, its larger view and links, and the drawing speed. The Mac was in use. In
-  tests the GPU needed 1 to 5 ms per picture frame.
-- Pictures for other objects, such as the Rosette Nebula. The map shows outlines for them.
 - Cosmic Science: supernovae, stellar evolution, exoplanets, galaxy formation, dark matter and the expansion of the
   universe. They are listed in the app as planned.
 - Not tried in the running app: dragging and pinching on the Cosmic Science pages, and opening their links. The larger view of a picture opened,

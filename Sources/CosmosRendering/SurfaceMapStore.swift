@@ -2,7 +2,7 @@ import CoreGraphics
 import ImageIO
 import Metal
 
-/// Loads surface maps and telescope pictures in the background, in two sizes: a small one that stays, and the full one only
+/// Loads surface maps in the background, in two sizes: a small one that stays, and the full one only
 /// while it is large on screen. The full surface maps together would need about 500 MB.
 @MainActor public final class SurfaceMapStore {
     private struct Entry {
@@ -70,6 +70,15 @@ import Metal
 
     @concurrent private static func read(_ url: URL, width: Int?, device: any MTLDevice, queue: any MTLCommandQueue) async throws -> any MTLTexture {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { throw CocoaError(.fileReadCorruptFile) }
+        return try await read(source, width: width, device: device, queue: queue)
+    }
+
+    @concurrent static func read(_ file: Data, device: any MTLDevice, queue: any MTLCommandQueue) async throws -> any MTLTexture {
+        guard let source = CGImageSourceCreateWithData(file as CFData, nil) else { throw CocoaError(.fileReadCorruptFile) }
+        return try await read(source, width: nil, device: device, queue: queue)
+    }
+
+    nonisolated(nonsending) private static func read(_ source: CGImageSource, width: Int?, device: any MTLDevice, queue: any MTLCommandQueue) async throws -> any MTLTexture {
         let image = if let width {
             CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                                             kCGImageSourceThumbnailMaxPixelSize: width] as CFDictionary)

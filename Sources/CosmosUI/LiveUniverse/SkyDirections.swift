@@ -15,24 +15,22 @@ struct SkyDirections: Sendable {
     var constellations: [SIMD3<Double>] = []
     /// In the catalogue's order.
     var deepSky: [SIMD3<Float>] = []
-    /// The corners of every picture's squares, as `SkyRenderer.setPictureGrids` wants them, and the same for the constellation drawings.
-    var pictures: [SIMD3<Float>] = []
+    /// The corners of the squares of every constellation drawing, as `SkyRenderer.setArtGrids` wants them.
     var artwork: [SIMD3<Float>] = []
 
     @concurrent static func calculate(_ engine: AstronomyEngine, _ catalogue: StarCatalogue, _ constellations: ConstellationCatalogue?,
-                                               _ deepSky: DeepSkyCatalogue?, _ pictures: PictureCatalogue?, _ artwork: ConstellationArtwork?, _ date: Date,
+                                               _ deepSky: DeepSkyCatalogue?, _ artwork: ConstellationArtwork?, _ date: Date,
                                                _ place: GeographicLocation?) async -> Result<SkyDirections, any Error> {
         Result {
             let time = engine.time(at: date)
             var result = SkyDirections(stars: try engine.directions(of: catalogue.stars, at: time, from: place))
             if let deepSky { result.deepSky = try engine.directions(of: deepSky.objects.map(\.direction), at: time, from: place) }
-            if let pictures { result.pictures = try engine.directions(of: pictures.pictures.flatMap { corners(at: $0.direction) }, at: time, from: place) }
             if let artwork {
                 let index = Dictionary(uniqueKeysWithValues: catalogue.stars.enumerated().map { ($1.id, $0) })
                 result.artwork = artwork.drawings.flatMap { drawing -> [SIMD3<Float>] in
                     let stars = drawing.anchors.compactMap { index[$0.star] }.map { SIMD3<Double>(result.stars[$0]) }
                     // An empty place keeps the others in order.
-                    guard stars.count == 3 else { return Array(repeating: SIMD3(0, 0, 1), count: (SkyScene.pictureSquares + 1) * (SkyScene.pictureSquares + 1)) }
+                    guard stars.count == 3 else { return Array(repeating: SIMD3(0, 0, 1), count: (SkyScene.gridSquares + 1) * (SkyScene.gridSquares + 1)) }
                     let toSky = drawing.placement(stars: stars)
                     return corners(at: { u, v in simd_normalize(toSky * SIMD3((u + 1) / 2, (v + 1) / 2, 1)) }).map { SIMD3<Float>($0) }
                 }
@@ -54,7 +52,7 @@ struct SkyDirections: Sendable {
 
     /// Row by row from the top left. `u` and `v` run from -1 to 1.
     static func corners(at direction: (_ u: Double, _ v: Double) -> SIMD3<Double>) -> [SIMD3<Double>] {
-        let side = SkyScene.pictureSquares
+        let side = SkyScene.gridSquares
         return (0...side).flatMap { row in (0...side).map { direction(Double($0) / Double(side) * 2 - 1, Double(row) / Double(side) * 2 - 1) } }
     }
 

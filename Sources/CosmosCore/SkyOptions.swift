@@ -18,7 +18,7 @@ public struct SkyOptions: OptionSet, Sendable, Hashable {
     public static let orbits = SkyOptions(rawValue: 1 << 11)
     /// Latitude and longitude on planets in the 3D solar system.
     public static let surfaceGrid = SkyOptions(rawValue: 1 << 12)
-    public static let telescopePictures = SkyOptions(rawValue: 1 << 13)
+    // 1 << 13 was for single telescope pictures, which the survey has replaced.
 
     /// Stars fainter than an eye can see, in the 3D solar system.
     public static let longExposure = SkyOptions(rawValue: 1 << 14)
@@ -34,9 +34,12 @@ public struct SkyOptions: OptionSet, Sendable, Hashable {
     /// Everything in red, to keep eyes adapted to the dark.
     public static let redLight = SkyOptions(rawValue: 1 << 19)
 
+    /// The real sky with its nebulae and galaxies, from the Digitized Sky Survey.
+    public static let skySurvey = SkyOptions(rawValue: 1 << 20)
+
     /// Every option this version has. Saved with the settings, so that a later version can tell "switched off" from "did not exist".
-    public static let all = SkyOptions(rawValue: (1 << 20) - 1)
+    public static let all = SkyOptions(rawValue: (1 << 21) - 1)
 
     public static let standard: SkyOptions = [.ground, .cardinalPoints, .planetLabels, .starNames, .constellationLines, .constellationNames,
-                                            .deepSky, .orbits, .telescopePictures, .longExposure, .milkyWay, .atmosphere, .twinkling]
+                                            .deepSky, .orbits, .skySurvey, .longExposure, .milkyWay, .atmosphere, .twinkling]
 }

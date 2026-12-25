@@ -1,6 +1,7 @@
 import AppKit
 import CosmosAstronomy
 import CosmosCore
+import CosmosMissions
 import CosmosRendering
 @testable import CosmosUI
 import Foundation
@@ -11,13 +12,17 @@ import Testing
 private let size = CGSize(width: 1_000, height: 700)
 private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
 
-/// The finished map with every part it has in the app: air, landscape, Milky Way, 2.5 million stars, drawings and pictures.
+/// The finished map with every part it has in the app: air, landscape, Milky Way, 2.5 million stars, drawings and the survey.
 @MainActor @Suite(.serialized) struct SkyPictureTests {
+    /// Only for looking at sharper images by hand: COSMOS_ONLINE names a folder that keeps them. Otherwise the tests never use the internet.
+    private static let detail = ProcessInfo.processInfo.environment["COSMOS_ONLINE"].map { TileDownloader(transport: SecureTransport(), folder: URL(filePath: $0)) }
+
     private func map(_ date: String, at place: GeographicLocation? = greenwich, landscape: Landscape = .hilltop) async throws -> (SkyMapModel, SkyRenderer) {
         let files = try RealFiles.environment(), (scenery, problem) = await SkyScenery.load(files)
         #expect(problem == nil)
         let model = SkyMapModel(engine: try RealFiles.engine.get(), catalogue: try RealFiles.stars.get(), constellations: try RealFiles.constellations.get(),
-                                deepSky: try RealFiles.deepSky.get(), pictures: try RealFiles.pictures.get(), scenery: scenery, place: place)
+                                deepSky: try RealFiles.deepSky.get(), scenery: scenery, surveyDetail: Self.detail, place: place)
+        await model.allowSurveyDetail(Self.detail != nil)
         model.landscape = landscape
         model.atmosphere = SkyAtmosphere.shared
         model.setDate(try Date(date, strategy: .iso8601))
@@ -26,7 +31,6 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         model.directionsChanged = { directions in
             renderer.setDirections(directions.stars)
             renderer.setLines(figures: directions.figures, borders: directions.borders)
-            renderer.setPictureGrids(directions.pictures)
             renderer.setArtGrids(directions.artwork)
         }
         model.deepStarsChanged = { renderer.setDeepStars($1, cell: $0) }
@@ -39,7 +43,7 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
 
     @discardableResult private func draw(_ name: String, _ model: SkyMapModel, _ renderer: SkyRenderer) async throws -> (pixels: [UInt8], gpuTime: Double) {
         _ = try model.scene(size: size, now: .now + 5)
-        for _ in 0..<4 { // what is needed loads in the background
+        for _ in 0..<(Self.detail == nil ? 5 : 24) { // what is needed loads in the background
             _ = try renderer.render(model.scene(size: size, now: .now + 5), size: size, scale: 2)
             await model.finishRefreshing()
             try await Task.sleep(for: .milliseconds(250))
@@ -103,6 +107,19 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         try await draw("perseus-dark", model, renderer)
         try look(at: constellation("Ori"), model); model.zoom(by: 0.12)
         try await draw("orion-dark", model, renderer)
+    }
+
+    /// Nebulae and galaxies as the survey shows them, from wide to close.
+    @Test func drawsTheRealSky() async throws {
+        let (model, renderer) = try await map("2027-01-08T21:00:00Z")
+        model.options.remove(.ground)
+        for (name, number, field) in [("orion-60", "M42", 60.0), ("orion-40", "M42", 40), ("orion-20", "M42", 20), ("orion-2", "M42", 2), ("andromeda-5", "M31", 5), ("horsehead-1", "IC 434", 1.5),
+                                      ("rosette-3", "NGC 2237", 3), ("m51-05", "M51", 0.5), ("pleiades-3", "M45", 3), ("veil-5", "NGC 6995", 5), ("cygnus-30", "NGC 7000", 30), ("cygnus-60", "NGC 7000", 60)] {
+            model.follow(try object(number))
+            model.zoom(by: model.camera.fieldOfView / field)
+            let drawn = try await draw(name, model, renderer)
+            #expect(drawn.gpuTime < 0.012)
+        }
     }
 
     @Test func drawsTheDesert() async throws {
@@ -195,7 +212,7 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         await coordinator.start()
         coordinator.setLocation(.manual(greenwich, TimeZone(identifier: "Europe/London")))
         let model = SkyMapModel(engine: try RealFiles.engine.get(), catalogue: try RealFiles.stars.get(), constellations: try RealFiles.constellations.get(),
-                                deepSky: try RealFiles.deepSky.get(), pictures: try RealFiles.pictures.get(), scenery: await SkyScenery.load(files).scenery, place: greenwich)
+                                deepSky: try RealFiles.deepSky.get(), scenery: await SkyScenery.load(files).scenery, place: greenwich)
         model.atmosphere = SkyAtmosphere.shared
         model.setDate(try Date("2027-01-08T21:00:00Z", strategy: .iso8601))
         model.setRate(0)
@@ -204,7 +221,6 @@ private let greenwich = GeographicLocation(latitude: 51.4779, longitude: 0)!
         let (renderer, _) = try SkyMapRenderer.make(model: model, files: files)
         renderer.setDirections(model.directions.stars)
         renderer.setLines(figures: model.directions.figures, borders: model.directions.borders)
-        renderer.setPictureGrids(model.directions.pictures)
         model.follow(.deepSky(try #require(try RealFiles.deepSky.get().index(ofNumber: "M42"))))
         let planner = SkyPlanner()
         for _ in 0..<3 { _ = try renderer.render(model.scene(size: size, now: .now + 5), size: size, scale: 1); try await Task.sleep(for: .milliseconds(600)) }

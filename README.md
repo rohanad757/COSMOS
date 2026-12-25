@@ -26,8 +26,8 @@ The ground is a photograph from South Africa, not your own surroundings; choose 
 | Show only the sky | Shift-Command-H |
 | Pause or run time | Space |
 | Find something | Search field: planet, constellation, star, galaxy or nebula by name; HIP, Messier, NGC or IC number |
-| See a telescope picture | Zoom in on a famous object; click it for the credit and a larger view |
-| Show or hide lines, names, drawings, borders, galaxies, pictures, grids, daylight, ground | The dock, or Sky > Show |
+| See real nebulae and galaxies | Zoom in, or Go Closer; try M42, M31, the Horsehead Nebula or the Veil Nebula |
+| Show or hide lines, names, drawings, borders, the real sky, grids, daylight, ground | The dock, or Sky > Show |
 
 The Sky menu has zoom, time and display options too.
 
@@ -128,19 +128,19 @@ Constellations and star names: Stellarium's team, "Modern (IAU)" sky culture, CC
 (see [Resources/Constellations/SOURCE.md](Resources/Constellations/SOURCE.md)). Star names approved by the IAU Working Group on Star Names.
 Constellation drawings: Johan Meuris, from Stellarium, Free Art License 1.3 (see [Resources/Artwork/SOURCE.md](Resources/Artwork/SOURCE.md)).
 Landscapes: Greg Zaal, Poly Haven, CC0, modified for COSMOS (see [Resources/Landscapes/SOURCE.md](Resources/Landscapes/SOURCE.md)).
-Telescope pictures: ESA/Hubble, ESO and NOIRLab, CC BY 4.0, reduced for COSMOS. The credit of each picture is shown with it and listed in
-[Resources/Pictures/SOURCE.md](Resources/Pictures/SOURCE.md). Placed with Gaia DR3 (ESA/Gaia/DPAC, CC BY-NC 3.0 IGO).
+Real sky: Digitized Sky Survey, STScI/NASA, coloured by CDS, Strasbourg, CC BY-NC-SA 4.0; full credit in [Resources/Survey/SOURCE.md](Resources/Survey/SOURCE.md).
 
 Galaxies, nebulae and star clusters: OpenNGC, by Mattia Verga and contributors, CC BY-SA 4.0, modified for COSMOS. Globular
 clusters: Harris 1996 (2010 edition), https://physics.mcmaster.ca/~harris/mwgc.dat (see [Resources/DeepSky/SOURCE.md](Resources/DeepSky/SOURCE.md)).
 The position and motion of Proxima Centauri, and a sample in the test data, are from Gaia DR3, credit ESA/Gaia/DPAC, CC BY-NC 3.0 IGO. Test data also includes the IAU Catalog of Star Names (2022), CC BY.
 
-**The star data may not be used commercially.** Selling COSMOS would need a licence from ESA.
+**The star data and the sky survey may not be used commercially.** Selling COSMOS would need licences from ESA and the owners of the survey.
 
 ## Privacy
 
-COSMOS runs in the App Sandbox and cannot read your files. It downloads data from four services over HTTPS, and only while Space Missions is open:
-celestrak.org, ssd.jpl.nasa.gov, eyes.nasa.gov and ll.thespacedevs.com. It sends no location and nothing about you. Settings > Internet switches this off
-and deletes what was downloaded. Everything except Space Missions works offline, and Space Missions keeps showing what it already has.
+COSMOS runs in the App Sandbox and cannot read your files. It downloads data over HTTPS from five services. Four are used only while Space Missions is open:
+celestrak.org, ssd.jpl.nasa.gov, eyes.nasa.gov and ll.thespacedevs.com. The fifth, alasky.cds.unistra.fr, is used only while you zoom in Live Universe, and learns
+which part of the sky you look at. COSMOS sends no location and nothing about you. Settings > Internet has a switch for each of the two and deletes what was downloaded.
+Without internet Live Universe shows its built-in images, and Space Missions what it already has. Everything else never needs it.
 It asks macOS for your location only if you choose "Current location" in Settings, and never writes that location to disk.
 Its settings are stored in `~/Library/Containers/app.cosmos.explorer`.

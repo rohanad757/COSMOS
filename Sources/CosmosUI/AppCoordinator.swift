@@ -72,18 +72,12 @@ public final class AppCoordinator {
         } catch {
             notice = "Galaxies, nebulae and star clusters are unavailable because their data could not be opened. \(error)"
         }
-        var pictures: PictureCatalogue?
-        do {
-            pictures = try await Self.load(environment.pictures)
-        } catch {
-            notice = "Telescope pictures are unavailable because their list could not be opened. \(error)"
-        }
         location.apply(settings.location)
         if let astronomy, let stars {
             let extra = await SkyScenery.load(environment)
             if let problem = extra.problem { notice = "Parts of the sky map are missing. \(problem)" }
-            let model = SkyMapModel(engine: astronomy, catalogue: stars, constellations: constellations, deepSky: deepSky, pictures: pictures,
-                                    scenery: extra.scenery, place: location.place)
+            let model = SkyMapModel(engine: astronomy, catalogue: stars, constellations: constellations, deepSky: deepSky,
+                                    scenery: extra.scenery, surveyDetail: environment.makeTileDownloader(), place: location.place)
             skyMap = model
             // Takes a moment, during which the map can already be used.
             Task { model.atmosphere = await Self.atmosphere() }

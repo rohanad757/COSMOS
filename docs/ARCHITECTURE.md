@@ -34,9 +34,9 @@ Modules are created when they have real content, not before.
 Package.swift
 Sources/<Module>/        one folder per module
 Tests/<Module>Tests/     tests mirror modules
-Resources/               Info.plist, entitlements, shaders, ephemeris, stars, constellations, deep-sky objects, telescope pictures, surface maps, landscapes, constellation drawings, Earth orientation,
+Resources/               Info.plist, entitlements, shaders, ephemeris, stars, constellations, deep-sky objects, sky survey, surface maps, landscapes, constellation drawings, Earth orientation,
                          licences
-Scripts/                 build-app.sh, test.sh, build-star-catalogue.py, build-constellations.py, build-deep-sky.py, build-deep-stars.py, prepare-sky-scenery.swift, measure-pictures.swift, prepare-pictures.py,
+Scripts/                 build-app.sh, test.sh, build-star-catalogue.py, build-constellations.py, build-deep-sky.py, build-deep-stars.py, prepare-sky-scenery.swift, prepare-survey.sh,
                          prepare-surface-maps.swift
 docs/                    this folder
 ```
@@ -75,9 +75,10 @@ docs/                    this folder
 - **Pictures are drawn on demand.** The map redraws just before the sky has moved a quarter of a pixel, or at least once
   a second, and runs at 60 frames per second only while something moves.
 
-- **Telescope pictures are stretched over a grid of 16 × 16 squares.** `TelescopePicture` turns a point in the picture into a direction. The corners
-  of the squares go through the same steps as the stars (aberration, refraction, projection), so pictures and stars cannot drift apart.
-  `SurfaceMapStore` loads them in two sizes and drops the full version of any picture that is out of view.
+- **The real sky is a survey cut into HEALPix tiles.** `SkyTile` knows where each lies, `SkySurvey` chooses the order whose pixels match the screen
+  and the tiles in view, and `SurveyTextures` holds up to about 160 of them. Each is stretched over 16 × 16 squares whose corners go through the same
+  steps as the stars (aberration, refraction, projection), so images and stars cannot drift apart. Until a sharp tile arrives, part of a coarser one fills its place.
+- **Sharper tiles come through `TileDownloader`,** which uses the same `SecureTransport` and list of approved hosts as Space Missions, but its own switch, folder and pauses.
 
 ## Spaceship
 
@@ -136,7 +137,7 @@ pixel backwards with the same steps as `LightPath`, and tests compare the two. T
 | TimeEngine | `AstronomicalTime`, `Epoch<Scale>` |
 | EphemerisService | `SPKKernel` |
 | StarCatalogueService | `StarCatalogue` |
-| DeepSpaceCatalogue | `DeepSkyCatalogue`, `ConstellationCatalogue`, `PictureCatalogue` |
+| DeepSpaceCatalogue | `DeepSkyCatalogue`, `ConstellationCatalogue`, `SurveyMap` |
 | DataProviderManager | `Downloader`, `NetworkPolicy`, `DownloadRepository` |
 | SatelliteTrackingService | `SGP4`, `SatelliteSwarm`, `TrackerModel`, `PassFinder` |
 | (not named) Earth rotation, time zones | `EarthOrientationTable`, `TimeZoneFinder` |

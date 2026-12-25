@@ -108,24 +108,20 @@ Refraction moves objects near the horizon but does not flatten the discs of the 
   the nearest distance used, and other values of the Hubble constant by about 5 %. It is given to two digits. Nearer galaxies have no distance.
 - They are treated as fixed. The nearest, the Hyades, moves about 0.1″ a year.
 
-## Telescope pictures
+## Real sky (Digitized Sky Survey)
 
-The places stated by the observatories were not good enough, so `Scripts/measure-pictures.swift` finds stars in each original and matches
-them with Gaia DR3 (Hipparcos for the Magellanic Clouds). Every sixth star is kept out of the fit and used as a check.
-
-| | Typical difference | Largest |
-|---|---|---|
-| Hubble pictures | 0.02″ to 0.4″ | 1.4″ |
-| ESO and NOIRLab pictures | 0.1″ to 1.5″ | 4.4″ |
-| Small Magellanic Cloud (6° wide) | 2.2″ | 3.3″ |
-| Large Magellanic Cloud (8° wide) | 8″ | 20″ |
-
-- The two Magellanic Clouds need a curved fit because of their width. The others are placed with a plain linear one.
-- The Cat's Eye Nebula has too few stars for the automatic match. It is placed by its central star and two others, picked by hand, which agree to 0.1″.
-- NGC 1300, the Sculptor Galaxy and Messier 78 rest on 9 to 17 stars, the others on 38 to 297.
-- Colours are the observatories' choice and brightness is stretched. The pictures say nothing about how bright an object looks.
-- The outer 3 % of each picture fades out on the map. The copies are smaller than the originals and otherwise unchanged.
-- The map draws its own stars on top, so bright ones appear twice in the same place. Fast stars have moved since a picture was taken.
+- **Place:** Gaia and Hipparcos stars on 14 tiles at full detail lie 1.0″ (median) from their place in the images, 2.6″ at most. One pixel is 0.8″.
+  In the built-in map one pixel is 52″; 454 of 457 Hipparcos stars checked are where the map puts them, with and without a horizon.
+- **Date:** photographed between 1975 and 1999, not live. Fast stars have moved since. Positions follow the shown time; the look of nebulae and
+  galaxies does not change visibly in a lifetime.
+- **Colour:** made by CDS from a red and a blue photograph; green is their average. So hydrogen looks orange, not pink. Eyes would see almost no colour.
+- **Brightness** is stretched and tells nothing about how bright something looks. The middle of the Orion Nebula and of other bright objects is overexposed.
+- **Seams** between photographic plates, rings and spikes around bright stars, and ghost images are part of the photographs. Eleven blue plates, mainly near the
+  Milky Way, are missing, so a few places are red only. Nothing was retouched.
+- The two coarser levels for wide views were made for COSMOS by averaging the light of four pixels at a time.
+- The survey fades in from a view of 90° to one of 40°. The Milky Way, which is made of catalogue stars, fades out from 26° to 11°. In between both add up, so the band looks
+  brighter than either alone.
+- The map draws its own stars on top, in the same place. Closer than about 0.3° the images become blurred.
 
 ## Sky map
 

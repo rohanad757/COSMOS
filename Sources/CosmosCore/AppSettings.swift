@@ -25,9 +25,11 @@ public struct AppSettings: Equatable, Sendable {
     public var flightControls: FlightControls
     /// Whether Space Missions may download orbits, launches and spacecraft paths.
     public var usesInternet: Bool
+    /// Whether Live Universe may load sharper images of the part of the sky that is shown.
+    public var loadsSurveyDetail: Bool
 
     public init(appearance: Appearance = .dark, reopensLastSection: Bool = true, lastSection: AppSection = .overview,
-                location: LocationPreference = .unset, skyOptions: SkyOptions = .standard, flightControls: FlightControls = .standard, usesInternet: Bool = true,
+                location: LocationPreference = .unset, skyOptions: SkyOptions = .standard, flightControls: FlightControls = .standard, usesInternet: Bool = true, loadsSurveyDetail: Bool = true,
                 landscape: Landscape = .hilltop, skyDarkness: SkyDarkness = .countryside) {
         self.appearance = appearance
         self.reopensLastSection = reopensLastSection
@@ -36,6 +38,7 @@ public struct AppSettings: Equatable, Sendable {
         self.skyOptions = skyOptions
         self.flightControls = flightControls
         self.usesInternet = usesInternet
+        self.loadsSurveyDetail = loadsSurveyDetail
         self.landscape = landscape
         self.skyDarkness = skyDarkness
     }

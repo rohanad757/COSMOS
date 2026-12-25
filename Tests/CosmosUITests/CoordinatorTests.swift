@@ -31,7 +31,7 @@ private func makeEngine() throws -> AstronomyEngine {
 
 private let starFile = kernel.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Stars/hipparcos.stars")
 private let constellationFile = kernel.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Constellations/constellations.json")
-private let pictureFolder = kernel.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Pictures")
+private let survey = kernel.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Survey/dss2.tiles")
 private let deepSkyFile = kernel.deletingLastPathComponent().deletingLastPathComponent().appending(path: "DeepSky/deep-sky.json")
 
 @MainActor @Suite struct AppCoordinatorTests {
@@ -46,11 +46,11 @@ private let deepSkyFile = kernel.deletingLastPathComponent().deletingLastPathCom
                        landscape: { constellationFile.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Landscapes/\($0)") },
                        constellations: { try ConstellationCatalogue(contentsOf: constellationFile) },
                        deepSky: { try DeepSkyCatalogue(contentsOf: deepSkyFile) },
-                       pictures: { try PictureCatalogue(contentsOf: pictureFolder.appending(path: "pictures.json")) },
-                       pictureFile: { pictureFolder.appending(path: "\($0).jpg") },
+                       survey: { survey },
                        sciencePicture: { URL(filePath: $0) },
                        makeLocationProvider: { [provider] in provider },
-                       makeDownloader: { Downloader(store: MemoryDownloads(), transport: NoInternet(), isAllowed: false) })
+                       makeDownloader: { Downloader(store: MemoryDownloads(), transport: NoInternet(), isAllowed: false) },
+                       makeTileDownloader: { TileDownloader(transport: NoInternet(), folder: nil) })
     }
 
     @Test func reopensTheLastSection() async throws {

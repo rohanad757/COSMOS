@@ -112,7 +112,7 @@ extension SkyMapModel {
                               facts: [positionRow(position.horizontal), .init(label: "Magnitude", value: PositionText.magnitude(object)),
                                       .init(label: "Apparent size", value: PositionText.size(object)), .init(label: "Distance", value: PositionText.distance(object))], warning: nil,
                               rows: rows(position.apparent, position.astrometric, position.horizontal) + details, classification: .catalogueMeasurement,
-                              source: "OpenNGC\(object.kind == .globularCluster && object.distance != nil ? " and Harris 1996 (2010 edition)" : "")\(picture(of: .deepSky(index)) == nil ? ". The outline is a symbol, not an image" : "")")
+                              source: "OpenNGC\(object.kind == .globularCluster && object.distance != nil ? " and Harris 1996 (2010 edition)" : ""). An outline on the map is a symbol, not an image")
         case .constellation(let index):
             guard let constellations, let direction = direction(of: object, in: snapshot) else { throw EphemerisError.outsideCoverage }
             let constellation = constellations.constellations[index], equatorial = SkyCamera.angles(snapshot.frame.toEquatorial * direction)
