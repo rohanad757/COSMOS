@@ -60,7 +60,10 @@ public struct AppEnvironment: Sendable {
         self.makeLocationProvider = makeLocationProvider
     }
 
+    private static let installedCopy = InstalledCopy(program: Bundle.main.executableURL ?? Bundle.main.bundleURL)
+
     public static func live() -> AppEnvironment {
+        _ = installedCopy // remembers the program as it is now
         let (database, storage) = openDatabase { try databaseURL() }
         return AppEnvironment(
             settingsStore: SettingsRepository(database: database),
@@ -86,6 +89,7 @@ public struct AppEnvironment: Sendable {
     }
 
     private static func resource(_ name: String, _ type: String, in folder: String) throws -> URL {
+        try installedCopy.check()
         guard let url = Bundle.main.url(forResource: name, withExtension: type, subdirectory: folder) else {
             throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: "\(folder)/\(name).\(type)"])
         }

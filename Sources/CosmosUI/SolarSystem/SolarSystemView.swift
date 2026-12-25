@@ -144,7 +144,7 @@ struct SolarSystemInspector: View {
                         }
                     } else {
                         Text("Click a planet to see its details. Double-click to go there.")
-                        Text("Earth, the Moon, Mars, Jupiter and Pluto show pictures taken by spacecraft. The others are plain, in approximate colours. Night sides are drawn slightly brighter than they are, so that they can be seen.").foregroundStyle(.secondary)
+                        Text("The Milky Way and the clouds and surfaces of planets come from real observations; click a planet to see their date. Mercury and Venus are plain. Night sides are drawn slightly brighter than they are, so that they can be seen.").foregroundStyle(.secondary)
                     }
                 }
                 .font(.callout)

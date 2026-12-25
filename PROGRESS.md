@@ -68,7 +68,11 @@ Then seven files were added (185 MB downloaded, about 45 MB in the app):
 | Ringlets and gaps in Saturn's rings, also in their shadow | Test of known gaps and rings |
 | Speed | 0.9 to 4.8 ms per picture on the graphics chip, measured off screen |
 
-All 267 tests pass. The app is now 149 MB. Not checked: the running app, because the user's own copy was open.
+All 268 tests pass. The app is now 149 MB. In the running app the Milky Way, orbits, stars and Earth were seen; the giant planets close up were not.
+
+On 2026-12-25 the 3D view failed for the user with `missingFunction("galaxyVertex")`: the app had been rebuilt while an older copy was
+open, and that copy read the new drawing code. COSMOS now notices this and asks to be quit and opened again. Installing over an open copy
+should still be avoided; `COSMOS_BUILD_DIR` builds somewhere else.
 Still missing: clouds on Earth, surfaces of Mercury and Venus, other planets' moons.
 
 ### Not done
