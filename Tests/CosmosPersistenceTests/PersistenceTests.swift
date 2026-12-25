@@ -93,7 +93,7 @@ private let sample = [Migration("CREATE TABLE item (name TEXT NOT NULL UNIQUE, p
         controls.assign(.option, to: .up)
         let settings = try AppSettings(appearance: .system, reopensLastSection: false, lastSection: .observatory,
                                    location: .manual(#require(GeographicLocation(latitude: -24.6272, longitude: -70.4045, elevation: 2_635)), TimeZone(identifier: "America/Santiago")),
-                                   skyOptions: [.equatorialGrid, .frameRate], flightControls: controls)
+                                   skyOptions: [.equatorialGrid, .frameRate], flightControls: controls, playsMusic: false, musicVolume: 0.35)
         try await SettingsRepository(database: SQLiteDatabase(.file(folder.database))).save(settings)
         #expect(try await SettingsRepository(database: SQLiteDatabase(.file(folder.database))).load() == settings)
     }

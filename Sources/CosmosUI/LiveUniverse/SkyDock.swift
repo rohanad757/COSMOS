@@ -25,6 +25,7 @@ struct SkyDock: View {
             line
             Button { model.glide(by: 1 / 1.6) } label: { symbol("minus.magnifyingglass") }.help("Zoom out").accessibilityLabel("Zoom Out")
             Button { model.glide(by: 1.6) } label: { symbol("plus.magnifyingglass") }.help("Zoom in").accessibilityLabel("Zoom In")
+            MusicButton(coordinator: coordinator) { highlighted("music.note", $0) }
             Menu {
                 SkyOptionToggles(coordinator: coordinator)
                 Divider()
@@ -45,7 +46,11 @@ struct SkyDock: View {
     private var line: some View { Divider().frame(height: 18).padding(.horizontal, 5) }
 
     private func symbol(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: 14, weight: .medium)).frame(width: 34, height: 32).contentShape(.rect)
+        Image(systemName: name).font(.system(size: 14, weight: .medium)).frame(width: 32, height: 32).contentShape(.rect)
+    }
+
+    private func highlighted(_ name: String, _ isOn: Bool, tint: Color = Theme.accent) -> some View {
+        symbol(name).foregroundStyle(.white.opacity(isOn ? 1 : 0.6)).background(isOn ? tint.opacity(0.5) : .clear, in: .rect(cornerRadius: 9))
     }
 
     private func toggle(_ title: String, _ name: String, _ option: SkyOptions, tint: Color = Theme.accent) -> some View {
@@ -53,7 +58,7 @@ struct SkyDock: View {
         return Button {
             coordinator.update { if isOn { $0.skyOptions.remove(option) } else { $0.skyOptions.insert(option) } }
         } label: {
-            symbol(name).foregroundStyle(.white.opacity(isOn ? 1 : 0.6)).background(isOn ? tint.opacity(0.5) : .clear, in: .rect(cornerRadius: 9))
+            highlighted(name, isOn, tint: tint)
         }
         .help(title)
         .accessibilityLabel(title)

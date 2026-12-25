@@ -35,6 +35,7 @@ public struct AppEnvironment: Sendable {
     /// The only two parts of the app that use the internet: for Space Missions, and for sharper images in Live Universe.
     let makeDownloader: @Sendable () -> Downloader
     let makeTileDownloader: @Sendable () -> TileDownloader
+    var makeMusicPlayer: @MainActor @Sendable () -> MusicPlayer
 
     public init(settingsStore: any SettingsStore, storage: StorageStatus,
                 shaderSource: @escaping @Sendable () throws -> String,
@@ -54,7 +55,8 @@ public struct AppEnvironment: Sendable {
                 sciencePicture: @escaping @Sendable (String) throws -> URL,
                 makeLocationProvider: @escaping @MainActor @Sendable () -> any LocationProvider,
                 makeDownloader: @escaping @Sendable () -> Downloader,
-                makeTileDownloader: @escaping @Sendable () -> TileDownloader) {
+                makeTileDownloader: @escaping @Sendable () -> TileDownloader,
+                makeMusicPlayer: @escaping @MainActor @Sendable () -> MusicPlayer = { .withoutMusic() }) {
         self.settingsStore = settingsStore
         self.storage = storage
         self.shaderSource = shaderSource
@@ -75,6 +77,7 @@ public struct AppEnvironment: Sendable {
         self.makeLocationProvider = makeLocationProvider
         self.makeDownloader = makeDownloader
         self.makeTileDownloader = makeTileDownloader
+        self.makeMusicPlayer = makeMusicPlayer
     }
 
     private static let installedCopy = InstalledCopy(program: Bundle.main.executableURL ?? Bundle.main.bundleURL)
@@ -106,7 +109,8 @@ public struct AppEnvironment: Sendable {
             makeLocationProvider: { CoreLocationProvider() },
             // Starts switched off; the settings, once read, decide.
             makeDownloader: { Downloader(store: DownloadRepository(database: database), transport: SecureTransport(), isAllowed: false) },
-            makeTileDownloader: { TileDownloader(transport: SecureTransport(), folder: try? surveyFolder()) }
+            makeTileDownloader: { TileDownloader(transport: SecureTransport(), folder: try? surveyFolder()) },
+            makeMusicPlayer: { MusicPlayer(library: .live) }
         )
     }
 

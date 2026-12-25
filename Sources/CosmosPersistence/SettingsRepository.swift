@@ -2,7 +2,7 @@ import CosmosCore
 import Foundation
 
 public struct SettingsRepository: SettingsStore {
-    private enum Key: String { case appearance, reopensLastSection, lastSection, location, mapOptions, knownOptions, skyOptions, flightControls, usesInternet, loadsSurveyDetail, landscape, skyDarkness }
+    private enum Key: String { case appearance, reopensLastSection, lastSection, location, mapOptions, knownOptions, skyOptions, flightControls, usesInternet, loadsSurveyDetail, landscape, skyDarkness, playsMusic, musicVolume }
 
     private let database: SQLiteDatabase
 
@@ -34,7 +34,9 @@ public struct SettingsRepository: SettingsStore {
             // Somebody who had switched the internet off before this existed meant this as well.
             loadsSurveyDetail: (stored[Key.loadsSurveyDetail.rawValue] ?? stored[Key.usesInternet.rawValue]).flatMap(Bool.init) ?? defaults.loadsSurveyDetail,
             landscape: stored[Key.landscape.rawValue].flatMap(Landscape.init) ?? defaults.landscape,
-            skyDarkness: stored[Key.skyDarkness.rawValue].flatMap(SkyDarkness.init) ?? defaults.skyDarkness
+            skyDarkness: stored[Key.skyDarkness.rawValue].flatMap(SkyDarkness.init) ?? defaults.skyDarkness,
+            playsMusic: stored[Key.playsMusic.rawValue].flatMap(Bool.init) ?? defaults.playsMusic,
+            musicVolume: stored[Key.musicVolume.rawValue].flatMap(Double.init).flatMap { (0...1).contains($0) ? $0 : nil } ?? defaults.musicVolume
         )
     }
 
@@ -51,6 +53,8 @@ public struct SettingsRepository: SettingsStore {
             (.loadsSurveyDetail, String(settings.loadsSurveyDetail)),
             (.landscape, settings.landscape.rawValue),
             (.skyDarkness, settings.skyDarkness.rawValue),
+            (.playsMusic, String(settings.playsMusic)),
+            (.musicVolume, String(settings.musicVolume)),
         ]
         try await database.runAtomically(values.map { key, value in
             ("INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",

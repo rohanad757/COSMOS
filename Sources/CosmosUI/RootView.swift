@@ -36,6 +36,7 @@ public struct RootView: View {
         .frame(minWidth: 820, minHeight: 520)
         .tint(Theme.accent)
         .preferredColorScheme(coordinator.settings.appearance.colorScheme)
+        .musicChooser(coordinator.music)
         .task { await coordinator.start() }
     }
 

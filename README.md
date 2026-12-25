@@ -24,6 +24,7 @@ The ground is a photograph from South Africa, not your own surroundings; choose 
 | See when it rises, stands highest and sets | Select it; the chart is in its card |
 | Red light for observing outdoors | The eye in the dock |
 | Show only the sky | Shift-Command-H |
+| Play your own music | The note in the dock, or Settings > Music: choose a file (MP3, M4A, WAV, AIFF, FLAC). Shift-Command-M switches it on and off |
 | Pause or run time | Space |
 | Find something | Search field: planet, constellation, star, galaxy or nebula by name; HIP, Messier, NGC or IC number |
 | See real nebulae and galaxies | Zoom in, or Go Closer; try M42, M31, the Horsehead Nebula or the Veil Nebula |
@@ -142,7 +143,7 @@ The position and motion of Proxima Centauri, and a sample in the test data, are 
 
 ## Privacy
 
-COSMOS runs in the App Sandbox and cannot read your files. It downloads data over HTTPS from five services. Four are used only while Space Missions is open:
+COSMOS runs in the App Sandbox and cannot read your files, except a music file that you choose; it keeps a copy of that one for itself. It downloads data over HTTPS from five services. Four are used only while Space Missions is open:
 celestrak.org, ssd.jpl.nasa.gov, eyes.nasa.gov and ll.thespacedevs.com. The fifth, alasky.cds.unistra.fr, is used only while you zoom in Live Universe, and learns
 which part of the sky you look at. COSMOS sends no location and nothing about you. Settings > Internet has a switch for each of the two and deletes what was downloaded.
 Without internet Live Universe shows its built-in images, and Space Missions what it already has. Everything else never needs it.

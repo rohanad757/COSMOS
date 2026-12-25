@@ -13,6 +13,7 @@ public final class AppCoordinator {
     public private(set) var notice: String?
 
     public let location: LocationModel
+    let music: MusicPlayer
     /// Nil if the planetary ephemeris could not be opened.
     public private(set) var astronomy: AstronomyEngine?
 
@@ -35,6 +36,7 @@ public final class AppCoordinator {
     public init(environment: AppEnvironment) {
         self.environment = environment
         location = LocationModel(provider: environment.makeLocationProvider())
+        music = environment.makeMusicPlayer()
         if case .temporary = environment.storage {
             notice = "COSMOS could not open its database, so changes will be lost when you quit. The existing file was not changed."
         }
@@ -86,7 +88,14 @@ public final class AppCoordinator {
             solarSystem = SolarSystemModel(engine: astronomy, catalogue: stars)
             missions = MissionsModel(engine: astronomy, catalogue: stars, downloader: downloader)
         }
+        music.load()
         isReady = true
+        refreshMusic()
+    }
+
+    /// Decided here and not by a view, because SwiftUI also builds views that are never shown.
+    private func refreshMusic() {
+        music.set(wanted: isReady && section == .liveUniverse && settings.playsMusic, volume: settings.musicVolume)
     }
 
     @concurrent private static func atmosphere() async -> SkyAtmosphere { .shared }
@@ -99,6 +108,7 @@ public final class AppCoordinator {
     public func open(_ section: AppSection) {
         guard isReady, section != self.section else { return }
         self.section = section
+        refreshMusic()
         update { $0.lastSection = section }
     }
 
@@ -107,6 +117,7 @@ public final class AppCoordinator {
         change(&changed)
         guard changed != settings else { return }
         settings = changed
+        refreshMusic()
         save(changed)
     }
 

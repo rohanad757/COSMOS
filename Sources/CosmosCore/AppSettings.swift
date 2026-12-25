@@ -27,10 +27,13 @@ public struct AppSettings: Equatable, Sendable {
     public var usesInternet: Bool
     /// Whether Live Universe may load sharper images of the part of the sky that is shown.
     public var loadsSurveyDetail: Bool
+    /// Whether Live Universe plays the music file that the user has chosen, and how loud, from 0 to 1.
+    public var playsMusic: Bool
+    public var musicVolume: Double
 
     public init(appearance: Appearance = .dark, reopensLastSection: Bool = true, lastSection: AppSection = .overview,
                 location: LocationPreference = .unset, skyOptions: SkyOptions = .standard, flightControls: FlightControls = .standard, usesInternet: Bool = true, loadsSurveyDetail: Bool = true,
-                landscape: Landscape = .hilltop, skyDarkness: SkyDarkness = .countryside) {
+                landscape: Landscape = .hilltop, skyDarkness: SkyDarkness = .countryside, playsMusic: Bool = true, musicVolume: Double = 0.6) {
         self.appearance = appearance
         self.reopensLastSection = reopensLastSection
         self.lastSection = lastSection
@@ -41,6 +44,8 @@ public struct AppSettings: Equatable, Sendable {
         self.loadsSurveyDetail = loadsSurveyDetail
         self.landscape = landscape
         self.skyDarkness = skyDarkness
+        self.playsMusic = playsMusic
+        self.musicVolume = musicVolume
     }
 }
 

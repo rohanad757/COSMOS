@@ -64,6 +64,9 @@ struct SkyMenu: View {
             TimeMenuItems(model: model)
             Divider()
             Menu("Show") { SkyOptionToggles(coordinator: coordinator) }
+            if coordinator.music.title == nil { Button("Choose Music…") { coordinator.music.isChoosing = true } } else {
+                Toggle("Play Music", isOn: coordinator.setting(\.playsMusic)).keyboardShortcut("m", modifiers: [.command, .shift])
+            }
             Picker("Landscape", selection: coordinator.setting(\.landscape)) { ForEach(Landscape.allCases, id: \.self) { Text($0.title) } }
             Picker("Artificial Light", selection: coordinator.setting(\.skyDarkness)) { ForEach(SkyDarkness.allCases, id: \.self) { Text($0.title) } }
         } else {

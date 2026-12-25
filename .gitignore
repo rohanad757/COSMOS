@@ -2,3 +2,10 @@
 .DS_Store
 *.xcuserstate
 xcuserdata/
+# Music belongs to its owners and never goes into this public repository.
+*.mp3
+*.m4a
+*.wav
+*.aif
+*.aiff
+*.flac

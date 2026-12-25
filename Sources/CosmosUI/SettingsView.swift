@@ -19,6 +19,7 @@ struct SettingsView: View {
                 Toggle("Reopen the last section at launch", isOn: binding(\.reopensLastSection))
             }
             LocationPanel(coordinator: coordinator)
+            Panel(title: "Music") { MusicControls(coordinator: coordinator) }
             InternetPanel(coordinator: coordinator)
             FlightControlsPanel(coordinator: coordinator)
             Panel(title: "System check") {

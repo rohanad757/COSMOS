@@ -141,6 +141,7 @@ pixel backwards with the same steps as `LightPath`, and tests compare the two. T
 | DataProviderManager | `Downloader`, `NetworkPolicy`, `DownloadRepository` |
 | SatelliteTrackingService | `SGP4`, `SatelliteSwarm`, `TrackerModel`, `PassFinder`; in the sky map `SkyWatch` and `SkySatellites`, which only read saved orbits |
 | (not named) Earth rotation, time zones | `EarthOrientationTable`, `TimeZoneFinder` |
+| (not named) Music in Live Universe | `MusicPlayer`, `MusicLibrary`; `AppCoordinator` decides when it plays |
 | CoordinateEngine, AstronomyEngine | `AstronomyEngine` |
 | SolarSystemRenderer | `SolarSystemRenderer`, fed by `SolarSystemSceneBuilder` and `SolarSystemModel` |
 | SkyMapRenderer | `SkyRenderer`, fed by `SkySceneBuilder` and `SkyMapModel` |
@@ -161,4 +162,5 @@ pixel backwards with the same steps as `LightPath`, and tests compare the two. T
 | `app-sandbox` | 1 | Isolation |
 | `personal-information.location` | 2 | Sky from the current location, with permission |
 | `network.client` | 7 | Outbound HTTPS to listed providers |
+| `files.user-selected.read-only` | 6 | Read the one music file the user picks in macOS's own window. COSMOS then plays its own copy, so it needs no lasting access |
 | `files.user-selected.read-write` | 8 | Import photographs, export records the user picks |

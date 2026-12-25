@@ -1,5 +1,21 @@
 # Progress
 
+## Music in Live Universe (2026-12-25)
+
+The user wanted the theme of the film *Interstellar* when Live Universe opens. It is copyrighted, so COSMOS does not contain or download it. It plays a file that the user chooses.
+
+| Change | How it was checked |
+|---|---|
+| Fades in within 3 seconds when Live Universe opens, fades out and pauses on leaving, and repeats at its end | Tests with a silent stand-in, for every section |
+| COSMOS keeps its own copy; a file that cannot be played does not replace the present one; removing leaves the original alone | Tests |
+| Note in the dock with switch and volume, Settings > Music, Sky menu | Note, its panel and the menu seen in the running app |
+| New permission: read files the user picks (`files.user-selected.read-only`) | The build script compares the list; the file window opens in the running app |
+| The user's own file, a 51-minute MP3 | Opened and played without sound by the real player, outside the sandbox |
+
+All 357 tests pass, run in parts. Music files are in `.gitignore`, because the repository is public.
+
+The user chose the file in the installed app and confirmed that it plays.
+
 ## Satellites in Live Universe (2026-12-25)
 
 The Space Station and about 170 bright satellites cross the sky map, calculated for the user's place and time from the orbits that Space Missions saved.
